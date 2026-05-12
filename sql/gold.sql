@@ -31,3 +31,26 @@ ALTER TABLE gold.beneficiaire_dim
 ADD CONSTRAINT pk_beneficiaire_dim PRIMARY KEY (b_id);
 
 /* Table adresse_dim */
+CREATE TABLE IF NOT EXISTS gold.adresse_dim AS
+SELECT
+    code_postal AS cp,
+    MAX(ville) AS ville,
+    MAX(departement) AS departement,
+    MAX(region) AS region
+FROM (
+    SELECT code_postal, ville, departement, region
+    FROM silver.adhesion_clean
+    WHERE code_postal IS NOT NULL
+      AND code_postal <> '0'
+
+    UNION ALL
+
+    SELECT code_postal, ville, departement, region
+    FROM silver.prestations_clean
+    WHERE code_postal IS NOT NULL
+      AND code_postal <> '0'
+) adresses
+GROUP BY code_postal;
+
+ALTER TABLE gold.adresse_dim
+ADD CONSTRAINT pk_adresse_dim PRIMARY KEY (cp);
