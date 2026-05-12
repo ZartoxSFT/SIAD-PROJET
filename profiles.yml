@@ -1,0 +1,12 @@
+siad:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: 26.13.90.101
+      user: ilyass
+      password: ilyass      # à adapter
+      port: 5432
+      dbname: projetsiad         # à adapter
+      schema: silver
+      threads: 4

@@ -1,0 +1,22 @@
+name: 'siad_silver'
+version: '1.0.0'
+config-version: 2
+
+profile: 'siad'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]
+docs-paths: ["docs"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  siad_silver:
+    silver:
+      +materialized: table
+      +schema: silver

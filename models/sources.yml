@@ -1,0 +1,75 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: "Données brutes chargées depuis les CSV sources"
+    tables:
+      - name: beneficiaire
+        description: "Bénéficiaires bruts (NUM_BENEFICIAIRE, SEXE, REGIME_SOCIAL)"
+        columns:
+          - name: num_beneficiaire
+            description: "Identifiant du bénéficiaire"
+          - name: sexe
+            description: "Sexe brut (M, F, f, M , H…)"
+          - name: regime_social
+            description: "Code régime social (G, A, L, D…)"
+
+      - name: prestations_sante
+        description: "Prestations de santé brutes avec dates éclatées jour/mois/année"
+        columns:
+          - name: num_sinistre
+          - name: num_adhesion
+          - name: acte
+          - name: designation_acte
+          - name: libelle_bareme
+          - name: num_beneficiaire
+          - name: num_beneficiaire_sinistre
+          - name: jour_debut_soins
+          - name: mois_debut_soins
+          - name: annee_debut_soins
+          - name: jour_paiement
+          - name: mois_paiement
+          - name: annee_paiement
+          - name: frais_reel_assure
+          - name: montant_secu
+          - name: montant_rembourse
+
+      - name: adhesion_detail
+        description: "Détails des adhésions avec bénéficiaires et primes"
+        columns:
+          - name: num_adhesion_normalise
+          - name: num_beneficiaire_unique
+          - name: date_naissance_assure
+          - name: code_postal
+          - name: exercice_paiement
+          - name: num_beneficiaire
+          - name: type_beneficiaire
+          - name: date_naissance_beneficiaire
+          - name: code_profession
+          - name: code_produit
+          - name: code_fractionnement
+          - name: code_garantie
+          - name: formule
+          - name: primes_acquises
+          - name: code_agent
+          - name: code_region
+          - name: prime_garantie
+
+      - name: dept_region
+        description: "Table de référence départements / régions"
+        columns:
+          - name: departmentcode
+          - name: departmentname
+          - name: regioncode
+          - name: regionname
+
+      - name: meteo_by_dep
+        description: "Données météo quotidiennes par département"
+        columns:
+          - name: date
+          - name: departement
+          - name: tempmin
+          - name: tempmax
+          - name: ventmax
+          - name: precip
