@@ -3,11 +3,11 @@
 with source as (
     select
         row_number() over () as ligne_source,
-        niveau,
-        code,
-        categorie,
-        famille_metier,
-        intitule
+        "Niveau" as niveau,
+        "Code" as code,
+        "Catégorie" as categorie,
+        "Famille_métier" as famille_metier,
+        "Intitulé" as intitule
     from {{ source('bronze', 'bronze_classification_ccn_idcc218') }}
 ),
 
