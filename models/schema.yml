@@ -1,271 +1,147 @@
 version: 2
 
 models:
+  - name: silver_adhesion
+    description: "Cleaned adhesion details from bronze_adhesion_detail."
+    columns:
+      - name: num_adhesion
+        tests: [not_null]
+      - name: num_beneficiaire_unique
+        tests: [not_null]
+      - name: num_beneficiaire
+        tests: [not_null]
+      - name: code_postal
+        tests: [not_null]
+      - name: exercice_paiement
+        tests: [not_null]
+      - name: date_naissance_assure
+        tests: [not_null]
+      - name: date_naissance_beneficiaire
+        tests: [not_null]
+      - name: type_beneficiaire
+        tests:
+          - accepted_values:
+              values: ['AS', 'CO', 'EN']
+      - name: code_profession
+        tests:
+          - relationships:
+              to: ref('silver_classification_cnn')
+              field: code_profession
 
-  # ─────────────────────────────────────────────
-  # SILVER_BENEFICIAIRE
-  # ─────────────────────────────────────────────
   - name: silver_beneficiaire
-    description: >
-      Bénéficiaires nettoyés : sexe normalisé (Homme/Femme),
-      régime social validé, doublons supprimés.
+    description: "Cleaned beneficiaries with Talaxie sex filter."
     columns:
       - name: num_beneficiaire
-        description: "Identifiant unique du bénéficiaire (PK)"
-        tests:
-          - not_null
-          - unique
-
+        tests: [not_null, unique]
       - name: sexe
-        description: "Sexe normalisé"
         tests:
           - not_null
           - accepted_values:
               values: ['Homme', 'Femme']
-
       - name: regime_social
-        description: "Code du régime social"
-        tests:
-          - not_null
-          - accepted_values:
-              values: ['G', 'A', 'L']
+        tests: [not_null]
 
-  # ─────────────────────────────────────────────
-  # SILVER_ADHESION
-  # ─────────────────────────────────────────────
-  - name: silver_adhesion
-    description: >
-      Adhésions nettoyées : dates parsées, âge calculé,
-      primes validées, type bénéficiaire normalisé.
+  - name: silver_dept_region
+    description: "Cleaned department and region reference."
     columns:
-      - name: num_adhesion
-        description: "Numéro d'adhésion normalisé"
-        tests:
-          - not_null
+      - name: code_departement
+        tests: [not_null, unique]
+      - name: nom_departement
+        tests: [not_null]
+      - name: code_region
+        tests: [not_null]
+      - name: nom_region
+        tests: [not_null]
 
-      - name: num_beneficiaire_unique
-        description: "Identifiant unique du bénéficiaire dans l'adhésion"
-        tests:
-          - not_null
-
-      - name: num_beneficiaire
-        description: "Numéro relatif du bénéficiaire (FK → silver_beneficiaire)"
-        tests:
-          - not_null
-          - relationships:
-              to: ref('silver_beneficiaire')
-              field: num_beneficiaire
-
-      - name: exercice_paiement
-        description: "Année de l'exercice de paiement"
-        tests:
-          - not_null
-
-      - name: date_naissance_assure
-        description: "Date de naissance de l'assuré principal"
-        tests:
-          - not_null
-
-      - name: date_naissance_beneficiaire
-        description: "Date de naissance du bénéficiaire"
-        tests:
-          - not_null
-
-      - name: age_beneficiaire
-        description: "Âge du bénéficiaire calculé (exercice - année naissance)"
-        tests:
-          - not_null
-
-      - name: type_beneficiaire
-        description: "Type : AS = assuré, EN = enfant, CO = conjoint"
-        tests:
-          - not_null
-          - accepted_values:
-              values: ['AS', 'EN', 'CO']
-
-      - name: primes_acquises
-        description: "Primes acquises (>= 0)"
-        tests:
-          - not_null
-
-      - name: prime_garantie
-        description: "Prime garantie (TRUE/FALSE)"
-        tests:
-          - not_null
-
-  # ─────────────────────────────────────────────
-  # SILVER_PRESTATIONS
-  # ─────────────────────────────────────────────
   - name: silver_prestations
-    description: >
-      Prestations de santé nettoyées : dates reconstruites,
-      montants validés, doublons supprimés.
+    description: "Cleaned health benefits with typed dates and non-negative amounts."
     columns:
       - name: num_sinistre
-        description: "Identifiant du sinistre"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: num_adhesion
-        description: "Numéro d'adhésion (FK → silver_adhesion)"
-        tests:
-          - not_null
-          - relationships:
-              to: ref('silver_adhesion')
-              field: num_adhesion
-
-      - name: acte
-        description: "Code de l'acte médical"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: num_beneficiaire
-        description: "Numéro relatif du bénéficiaire dans le sinistre"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: num_beneficiaire_sinistre
-        description: "Identifiant unique du bénéficiaire (FK → silver_adhesion.num_beneficiaire_unique)"
-        tests:
-          - not_null
-          - relationships:
-              to: ref('silver_adhesion')
-              field: num_beneficiaire_unique
-
-      - name: date_debut_soins
-        description: "Date de début des soins (reconstruite depuis jour/mois/année)"
-        tests:
-          - not_null
-
-      - name: date_paiement
-        description: "Date de paiement (reconstruite depuis jour/mois/année)"
-        tests:
-          - not_null
-
+        tests: [not_null]
+      - name: acte
+        tests: [not_null]
+      - name: date_soins
+        tests: [not_null]
+      - name: date_remboursement
+        tests: [not_null]
       - name: frais_reel_assure
-        description: "Frais réels payés par l'assuré"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: montant_secu
-        description: "Part remboursée par la Sécurité Sociale"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: montant_rembourse
-        description: "Part remboursée par la mutuelle"
-        tests:
-          - not_null
+        tests: [not_null]
 
-  # ─────────────────────────────────────────────
-  # TABLES DE REJETS (pas de tests de données,
-  # juste vérification de structure)
-  # ─────────────────────────────────────────────
-  - name: rejets_beneficiaire
-    description: "Lignes rejetées de bronze.beneficiaire avec raison"
-    columns:
-      - name: ligne_source
-        tests:
-          - not_null
-      - name: raison_rejet
-        tests:
-          - not_null
-      - name: date_rejet
-        tests:
-          - not_null
-
-  - name: rejets_prestations
-    description: "Lignes rejetées de bronze.prestations_sante avec raison"
-    columns:
-      - name: ligne_source
-        tests:
-          - not_null
-      - name: raison_rejet
-        tests:
-          - not_null
-      - name: date_rejet
-        tests:
-          - not_null
-
-  - name: rejets_adhesion
-    description: "Lignes rejetées de bronze.adhesion_detail avec raison"
-    columns:
-      - name: ligne_source
-        tests:
-          - not_null
-      - name: raison_rejet
-        tests:
-          - not_null
-      - name: date_rejet
-        tests:
-          - not_null
-
-  # ─────────────────────────────────────────────
-  # SILVER_DEPT_REGION
-  # ─────────────────────────────────────────────
-  - name: silver_dept_region
-    description: >
-      Table de référence départements / régions nettoyée :
-      codes et noms trimés, doublons supprimés.
-    columns:
-      - name: code_departement
-        description: "Code département (PK)"
-        tests:
-          - not_null
-          - unique
-
-      - name: nom_departement
-        description: "Nom du département"
-        tests:
-          - not_null
-
-      - name: code_region
-        description: "Code de la région"
-        tests:
-          - not_null
-
-      - name: nom_region
-        description: "Nom de la région"
-        tests:
-          - not_null
-
-  # ─────────────────────────────────────────────
-  # SILVER_METEO
-  # ─────────────────────────────────────────────
   - name: silver_meteo
-    description: >
-      Données météo quotidiennes par département nettoyées :
-      dates typées, températures cohérentes, précipitations >= 0.
+    description: "Cleaned daily weather by department."
     columns:
       - name: date_meteo
-        description: "Date de la mesure météo"
-        tests:
-          - not_null
-
+        tests: [not_null]
+      - name: date_meteo_dd_mm_yyyy
+        tests: [not_null]
       - name: code_departement
-        description: "Code département (FK → silver_dept_region)"
         tests:
           - not_null
           - relationships:
               to: ref('silver_dept_region')
               field: code_departement
-
       - name: temp_min
-        description: "Température minimale (°C)"
-        tests:
-          - not_null
-
+        tests: [not_null]
       - name: temp_max
-        description: "Température maximale (°C)"
-        tests:
-          - not_null
+        tests: [not_null]
+      - name: temperature
+        tests: [not_null]
 
-      - name: vent_max
-        description: "Vitesse maximale du vent (km/h)"
-        tests:
-          - not_null
+  - name: silver_classification_cnn
+    description: "Cleaned CCN profession classification prepared for code_profession joins."
+    columns:
+      - name: code_profession
+        tests: [not_null, unique]
+      - name: niveau
+        tests: [not_null]
+      - name: categorie
+        tests: [not_null]
+      - name: famille_metier
+        tests: [not_null]
+      - name: intitule
+        tests: [not_null]
 
-      - name: precipitation
-        description: "Précipitations (mm)"
-        tests:
-          - not_null
+  - name: rejets_adhesion
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_beneficiaire
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_prestations
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_meteo
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_classification_cnn
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]

@@ -1,43 +1,39 @@
-{{
-    config(
-        materialized = 'table',
-        schema       = 'silver'
-    )
-}}
+{{ config(materialized = 'table', schema = 'silver') }}
 
-WITH source AS (
-    SELECT
-        ROW_NUMBER() OVER () AS ligne_source,
-        NUM_BENEFICIAIRE,
-        SEXE,
-        REGIME_SOCIAL
-    FROM {{ source('bronze', 'beneficiaire') }}
+with source as (
+    select
+        row_number() over () as ligne_source,
+        "NUM_BENEFICIAIRE",
+        "SEXE",
+        "REGIME_SOCIAL"
+    from {{ source('bronze', 'bronze_beneficiaire') }}
 ),
 
-analyse AS (
-    SELECT
+detection as (
+    select
         ligne_source,
-        NUM_BENEFICIAIRE,
-        SEXE,
-        REGIME_SOCIAL,
-        -- Détermination de la première raison de rejet
-        CASE
-            WHEN NUM_BENEFICIAIRE IS NULL
-                THEN 'NUM_BENEFICIAIRE manquant'
-            WHEN TRIM(UPPER(SEXE)) NOT IN ('M', 'H', 'HOMME', 'F', 'FEMME') OR SEXE IS NULL
-                THEN 'SEXE invalide : ' || COALESCE(QUOTE_LITERAL(TRIM(SEXE)), 'NULL')
-            WHEN REGIME_SOCIAL IS NULL
-                THEN 'REGIME_SOCIAL manquant'
-            WHEN TRIM(UPPER(REGIME_SOCIAL)) NOT IN ('G', 'A', 'L')
-                THEN 'REGIME_SOCIAL inconnu : ' || COALESCE(QUOTE_LITERAL(TRIM(REGIME_SOCIAL)), 'NULL')
-            ELSE NULL
-        END AS raison_rejet
-    FROM source
+        "NUM_BENEFICIAIRE",
+        "SEXE",
+        "REGIME_SOCIAL",
+        case
+            when nullif(trim("NUM_BENEFICIAIRE"), '') is null
+                then 'NUM_BENEFICIAIRE manquant'
+            when trim("NUM_BENEFICIAIRE") !~ '^\d+$'
+                then 'NUM_BENEFICIAIRE non numerique : ' || trim("NUM_BENEFICIAIRE")
+            when "SEXE" is null
+                then 'SEXE manquant'
+            when upper(trim("SEXE")) not in ('M', 'F')
+                then 'SEXE invalide : ' || coalesce(quote_literal(trim("SEXE")), 'NULL')
+        end as raison_rejet
+    from source
 )
 
-SELECT
-    ligne_source :: TEXT AS ligne_source,
+select
+    ligne_source,
+    "NUM_BENEFICIAIRE" as num_beneficiaire_source,
+    "SEXE" as sexe_source,
+    "REGIME_SOCIAL" as regime_social_source,
     raison_rejet,
-    CURRENT_TIMESTAMP       AS date_rejet
-FROM analyse
-WHERE raison_rejet IS NOT NULL
+    current_timestamp as date_rejet
+from detection
+where raison_rejet is not null

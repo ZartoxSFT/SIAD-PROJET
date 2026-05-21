@@ -1,50 +1,33 @@
-{{
-    config(
-        materialized = 'table',
-        schema       = 'silver'
-    )
-}}
+{{ config(materialized = 'table', schema = 'silver') }}
 
-WITH source AS (
-    SELECT
-        ROW_NUMBER() OVER () AS ligne_source,
-        NUM_BENEFICIAIRE,
-        SEXE,
-        REGIME_SOCIAL
-    FROM {{ source('bronze', 'beneficiaire') }}
+with source as (
+    select
+        "NUM_BENEFICIAIRE",
+        "SEXE",
+        "REGIME_SOCIAL"
+    from {{ source('bronze', 'bronze_beneficiaire') }}
 ),
 
-cleaned AS (
-    SELECT
-        ligne_source,
-        CAST(NUM_BENEFICIAIRE AS INTEGER) AS num_beneficiaire,
-        CASE
-            WHEN TRIM(UPPER(SEXE)) IN ('M', 'H', 'HOMME') THEN 'Homme'
-            WHEN TRIM(UPPER(SEXE)) IN ('F', 'FEMME')      THEN 'Femme'
-            ELSE NULL
-        END                                AS sexe,
-        TRIM(UPPER(REGIME_SOCIAL))         AS regime_social
-    FROM source
-),
-
--- Seules les lignes valides passent en Silver
-valides AS (
-    SELECT *
-    FROM cleaned
-    WHERE num_beneficiaire IS NOT NULL
-      AND sexe             IS NOT NULL
-      AND regime_social    IS NOT NULL
-      AND regime_social    IN ('G', 'A', 'L')   -- codes régimes connus
-),
-
--- Déduplication : on garde une seule ligne par bénéficiaire
-deduped AS (
-    SELECT DISTINCT ON (num_beneficiaire)
-        num_beneficiaire,
-        sexe,
-        regime_social
-    FROM valides
-    ORDER BY num_beneficiaire
+cleaned as (
+    select
+        case
+            when trim("NUM_BENEFICIAIRE") ~ '^\d+$'
+            then trim("NUM_BENEFICIAIRE")::integer
+        end as num_beneficiaire,
+        case
+            when upper(trim("SEXE")) = 'M' then 'Homme'
+            when upper(trim("SEXE")) = 'F' then 'Femme'
+        end as sexe,
+        nullif(upper(trim("REGIME_SOCIAL")), '') as regime_social,
+        "SEXE" as sexe_source
+    from source
 )
 
-SELECT * FROM deduped
+select
+    num_beneficiaire,
+    sexe,
+    regime_social
+from cleaned
+where num_beneficiaire is not null
+  and sexe_source is not null
+  and upper(trim(sexe_source)) in ('M', 'F')

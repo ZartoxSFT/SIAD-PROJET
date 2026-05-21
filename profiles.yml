@@ -3,10 +3,11 @@ siad:
   outputs:
     dev:
       type: postgres
-      host: 26.13.90.101
-      user: ilyass
-      password: ilyass      # à adapter
-      port: 5432
-      dbname: projetsiad         # à adapter
+      # These variables are populated from db.properties by scripts/run_silver.py.
+      host: "{{ env_var('SIAD_DB_HOST') }}"
+      user: "{{ env_var('SIAD_DB_USER') }}"
+      password: "{{ env_var('SIAD_DB_PASSWORD') }}"
+      port: "{{ env_var('SIAD_DB_PORT') | int }}"
+      dbname: "{{ env_var('SIAD_DB_NAME') }}"
       schema: silver
       threads: 4

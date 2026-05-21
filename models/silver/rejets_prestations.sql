@@ -1,89 +1,96 @@
-{{
-    config(
-        materialized = 'table',
-        schema       = 'silver'
-    )
-}}
+{{ config(materialized = 'table', schema = 'silver') }}
 
-WITH source AS (
-    SELECT
-        ROW_NUMBER() OVER () AS ligne_source,
-        NUM_SINISTRE,
-        NUM_ADHESION,
-        ACTE,
-        NUM_BENEFICIAIRE,
-        NUM_BENEFICIAIRE_SINISTRE,
-        JOUR_DEBUT_SOINS,
-        MOIS_DEBUT_SOINS,
-        ANNEE_DEBUT_SOINS,
-        JOUR_PAIEMENT,
-        MOIS_PAIEMENT,
-        ANNEE_PAIEMENT,
-        FRAIS_REEL_ASSURE,
-        MONTANT_SECU,
-        MONTANT_REMBOURSE
-    FROM {{ source('bronze', 'prestations_sante') }}
+{% set number_pattern = '^-?\\d+(\\.\\d+)?$' %}
+
+with source as (
+    select
+        row_number() over () as ligne_source,
+        "NUM_SINISTRE",
+        "NUM_ADHESION",
+        "ACTE",
+        "DESIGNATION_ACTE",
+        "NUM_BENEFICIAIRE",
+        "NUM_BENEFICIAIRE_SINISTRE",
+        "JOUR_DEBUT_SOINS",
+        "MOIS_DEBUT_SOINS",
+        "ANNEE_DEBUT_SOINS",
+        "JOUR_PAIEMENT",
+        "MOIS_PAIEMENT",
+        "ANNEE_PAIEMENT",
+        "FRAIS_REEL_ASSURE",
+        "MONTANT_SECU",
+        "MONTANT_REMBOURSE"
+    from {{ source('bronze', 'bronze_prestations_sante') }}
 ),
 
-typed AS (
-    SELECT
-        ligne_source,
-        NUM_SINISTRE,
-        NUM_ADHESION,
-        NUM_BENEFICIAIRE,
-        NUM_BENEFICIAIRE_SINISTRE,
-        CAST(FRAIS_REEL_ASSURE AS NUMERIC(12, 2)) AS frais_reel_assure,
-        CAST(MONTANT_SECU      AS NUMERIC(12, 2)) AS montant_secu,
-        CAST(MONTANT_REMBOURSE AS NUMERIC(12, 2)) AS montant_rembourse,
-        CASE
-            WHEN CAST(ANNEE_DEBUT_SOINS AS INTEGER) BETWEEN 1900 AND 2099
-             AND CAST(MOIS_DEBUT_SOINS  AS INTEGER) BETWEEN 1    AND 12
-             AND CAST(JOUR_DEBUT_SOINS  AS INTEGER) BETWEEN 1    AND 31
-            THEN MAKE_DATE(
-                    CAST(ANNEE_DEBUT_SOINS AS INTEGER),
-                    CAST(MOIS_DEBUT_SOINS  AS INTEGER),
-                    CAST(JOUR_DEBUT_SOINS  AS INTEGER)
-                 )
-            ELSE NULL
-        END AS date_debut_soins,
-        CASE
-            WHEN CAST(ANNEE_PAIEMENT AS INTEGER) BETWEEN 1900 AND 2099
-             AND CAST(MOIS_PAIEMENT  AS INTEGER) BETWEEN 1    AND 12
-             AND CAST(JOUR_PAIEMENT  AS INTEGER) BETWEEN 1    AND 31
-            THEN MAKE_DATE(
-                    CAST(ANNEE_PAIEMENT AS INTEGER),
-                    CAST(MOIS_PAIEMENT  AS INTEGER),
-                    CAST(JOUR_PAIEMENT  AS INTEGER)
-                 )
-            ELSE NULL
-        END AS date_paiement
-    FROM source
+typed as (
+    select
+        *,
+        case when trim("NUM_SINISTRE") ~ '^\d+$' then trim("NUM_SINISTRE")::bigint end as num_sinistre_typed,
+        case when trim("NUM_ADHESION") ~ '^\d+$' then trim("NUM_ADHESION")::integer end as num_adhesion_typed,
+        case when trim("NUM_BENEFICIAIRE") ~ '^\d+$' then trim("NUM_BENEFICIAIRE")::integer end as num_beneficiaire_typed,
+        case
+            when trim("ANNEE_DEBUT_SOINS") ~ '^\d+$'
+             and trim("MOIS_DEBUT_SOINS") ~ '^\d+$'
+             and trim("JOUR_DEBUT_SOINS") ~ '^\d+$'
+             and trim("ANNEE_DEBUT_SOINS")::integer between 1900 and 2099
+             and trim("MOIS_DEBUT_SOINS")::integer between 1 and 12
+             and trim("JOUR_DEBUT_SOINS")::integer between 1 and extract(day from (
+                    date_trunc('month', make_date(trim("ANNEE_DEBUT_SOINS")::integer, trim("MOIS_DEBUT_SOINS")::integer, 1))
+                    + interval '1 month - 1 day'
+                 ))::integer
+            then make_date(trim("ANNEE_DEBUT_SOINS")::integer, trim("MOIS_DEBUT_SOINS")::integer, trim("JOUR_DEBUT_SOINS")::integer)
+        end as date_soins,
+        case
+            when trim("ANNEE_PAIEMENT") ~ '^\d+$'
+             and trim("MOIS_PAIEMENT") ~ '^\d+$'
+             and trim("JOUR_PAIEMENT") ~ '^\d+$'
+             and trim("ANNEE_PAIEMENT")::integer between 1900 and 2099
+             and trim("MOIS_PAIEMENT")::integer between 1 and 12
+             and trim("JOUR_PAIEMENT")::integer between 1 and extract(day from (
+                    date_trunc('month', make_date(trim("ANNEE_PAIEMENT")::integer, trim("MOIS_PAIEMENT")::integer, 1))
+                    + interval '1 month - 1 day'
+                 ))::integer
+            then make_date(trim("ANNEE_PAIEMENT")::integer, trim("MOIS_PAIEMENT")::integer, trim("JOUR_PAIEMENT")::integer)
+        end as date_remboursement,
+        case when trim("FRAIS_REEL_ASSURE") ~ '{{ number_pattern }}' then trim("FRAIS_REEL_ASSURE")::numeric(12,2) end as frais_reel_assure_typed,
+        case when trim("MONTANT_SECU") ~ '{{ number_pattern }}' then trim("MONTANT_SECU")::numeric(12,2) end as montant_secu_typed,
+        case when trim("MONTANT_REMBOURSE") ~ '{{ number_pattern }}' then trim("MONTANT_REMBOURSE")::numeric(12,2) end as montant_rembourse_typed
+    from source
 ),
 
-analyse AS (
-    SELECT
-        ligne_source,
-        CASE
-            WHEN NUM_SINISTRE              IS NULL THEN 'NUM_SINISTRE manquant'
-            WHEN NUM_ADHESION              IS NULL THEN 'NUM_ADHESION manquant'
-            WHEN NUM_BENEFICIAIRE          IS NULL THEN 'NUM_BENEFICIAIRE manquant'
-            WHEN NUM_BENEFICIAIRE_SINISTRE IS NULL THEN 'NUM_BENEFICIAIRE_SINISTRE manquant'
-            WHEN date_debut_soins          IS NULL THEN 'Date début soins invalide ou hors plage'
-            WHEN date_paiement             IS NULL THEN 'Date paiement invalide ou hors plage'
-            WHEN date_debut_soins > CURRENT_DATE   THEN 'Date début soins dans le futur : ' || date_debut_soins::TEXT
-            WHEN date_paiement    > CURRENT_DATE   THEN 'Date paiement dans le futur : '    || date_paiement::TEXT
-            WHEN date_paiement < date_debut_soins  THEN 'Date paiement antérieure aux soins'
-            WHEN frais_reel_assure < 0             THEN 'FRAIS_REEL_ASSURE négatif : ' || frais_reel_assure::TEXT
-            WHEN montant_secu      < 0             THEN 'MONTANT_SECU négatif : '      || montant_secu::TEXT
-            WHEN montant_rembourse < 0             THEN 'MONTANT_REMBOURSE négatif : ' || montant_rembourse::TEXT
-            ELSE NULL
-        END AS raison_rejet
-    FROM typed
+detection as (
+    select
+        *,
+        case
+            when num_sinistre_typed is null then 'NUM_SINISTRE invalide'
+            when num_adhesion_typed is null then 'NUM_ADHESION invalide'
+            when num_beneficiaire_typed is null then 'NUM_BENEFICIAIRE invalide'
+            when date_soins is null then 'DATE_SOINS invalide'
+            when date_remboursement is null then 'DATE_REMBOURSEMENT invalide'
+            when date_remboursement < date_soins then 'DATE_REMBOURSEMENT anterieure a DATE_SOINS'
+            when frais_reel_assure_typed is null then 'FRAIS_REEL_ASSURE invalide'
+            when montant_secu_typed is null then 'MONTANT_SECU invalide'
+            when montant_rembourse_typed is null then 'MONTANT_REMBOURSE invalide'
+            when frais_reel_assure_typed < 0 then 'FRAIS_REEL_ASSURE negatif'
+            when montant_secu_typed < 0 then 'MONTANT_SECU negatif'
+            when montant_rembourse_typed < 0 then 'MONTANT_REMBOURSE negatif'
+        end as raison_rejet
+    from typed
 )
 
-SELECT
-    ligne_source :: TEXT AS ligne_source,
+select
+    ligne_source,
+    "NUM_SINISTRE" as num_sinistre_source,
+    "NUM_ADHESION" as num_adhesion_source,
+    "NUM_BENEFICIAIRE" as num_beneficiaire_source,
+    "NUM_BENEFICIAIRE_SINISTRE" as num_beneficiaire_sinistre_source,
+    "ACTE" as acte_source,
+    "DESIGNATION_ACTE" as designation_acte_source,
+    "FRAIS_REEL_ASSURE" as frais_reel_assure_source,
+    "MONTANT_SECU" as montant_secu_source,
+    "MONTANT_REMBOURSE" as montant_rembourse_source,
     raison_rejet,
-    CURRENT_TIMESTAMP       AS date_rejet
-FROM analyse
-WHERE raison_rejet IS NOT NULL
+    current_timestamp as date_rejet
+from detection
+where raison_rejet is not null
