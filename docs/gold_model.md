@@ -1,10 +1,10 @@
-# Modèle Gold — Entrepôt santé
+# Modele Gold - Entrepot sante
 
 ## Grain de la table de faits
 
-Une ligne de `gold.sinistre_fact` représente une prestation médicale / un remboursement.
+Une ligne de `gold.sinistre_fact` represente une prestation de sante remboursee.
 
-## Dimensions prévues
+## Dimensions
 
 - `gold.temps_dim`
 - `gold.beneficiaire_dim`
@@ -12,8 +12,9 @@ Une ligne de `gold.sinistre_fact` représente une prestation médicale / un remb
 - `gold.age_dim`
 - `gold.contrat_dim`
 - `gold.acte_dim`
+- `gold.profession_dim`
 
-## Table de faits prévue
+## Table de faits
 
 - `gold.sinistre_fact`
 
@@ -25,11 +26,12 @@ Une ligne de `gold.sinistre_fact` représente une prestation médicale / un remb
 - `temperature`
 - `anciennete`
 
-## Axes d’analyse
+## Axes d'analyse
 
-- Temps
-- Bénéficiaire
-- Adresse / géographie
-- Âge / tranche d’âge
-- Contrat / formule
-- Acte médical
+- Temps de soin et de remboursement
+- Beneficiaire
+- Adresse et geographie
+- Age
+- Contrat
+- Acte medical
+- Profession / classification CCN

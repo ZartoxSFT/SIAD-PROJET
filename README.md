@@ -16,3 +16,12 @@ Options utiles :
 python scripts\build_gold.py --config db.properties --sql sql\gold.sql
 python scripts\build_gold.py --no-drop
 ```
+
+Tables silver requises :
+
+- `silver_adhesion`
+- `silver_beneficiaire`
+- `silver_classification_cnn`
+- `silver_dept_region`
+- `silver_meteo`
+- `silver_prestations`

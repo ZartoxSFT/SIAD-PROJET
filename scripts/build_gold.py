@@ -16,6 +16,7 @@ DEFAULT_SQL_PATH = PROJECT_ROOT / "sql" / "gold.sql"
 REQUIRED_SILVER_TABLES = {
     "silver_adhesion",
     "silver_beneficiaire",
+    "silver_classification_cnn",
     "silver_dept_region",
     "silver_meteo",
     "silver_prestations",
