@@ -5,7 +5,6 @@ WITH cleaned AS (
     SELECT DISTINCT
         code_postal::integer AS cp,
         CASE
-            WHEN code_postal = '00000' THEN '988'
             WHEN SUBSTRING(code_postal, 1, 2) IN ('97', '98') THEN SUBSTRING(code_postal, 1, 3)
             ELSE SUBSTRING(code_postal, 1, 2)
         END AS code_departement
