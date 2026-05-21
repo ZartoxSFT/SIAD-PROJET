@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pulse Sante</title>
+    <style>
+        :root {
+            --bg: #f4f2ea;
+            --panel: #ffffff;
+            --ink: #1f2623;
+            --muted: #66706b;
+            --line: #d7d3c8;
+            --primary: #16615b;
+            --primary-soft: #d9ebe8;
+            --accent: #b45f2a;
+            --accent-soft: #f4dfcf;
+            --blue: #4a7c9b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: Segoe UI, Arial, sans-serif;
+        }
+        header {
+            padding: 30px 40px 22px;
+            border-bottom: 1px solid var(--line);
+            background: linear-gradient(135deg, #fbfbf5 0%, #e8f0ec 100%);
+        }
+        .header-line {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 750;
+        }
+        header p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+        .period-pill {
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, .72);
+            border-radius: 999px;
+            padding: 8px 13px;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+        nav button {
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, .76);
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font: inherit;
+        }
+        nav button.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        main {
+            padding: 26px 40px 42px;
+        }
+        .page {
+            display: none;
+            gap: 24px;
+        }
+        .page.active {
+            display: grid;
+        }
+        .overview-page.active {
+            grid-template-columns: 1fr;
+        }
+        .tempo-page.active {
+            grid-template-columns: 1.35fr .65fr;
+            align-items: start;
+        }
+        .territory-page.active {
+            grid-template-columns: .9fr 1.1fr;
+            align-items: start;
+        }
+        .acts-page.active {
+            grid-template-columns: 1fr 1fr;
+            align-items: start;
+        }
+        .quality-page.active {
+            grid-template-columns: .78fr 1.22fr;
+            align-items: start;
+        }
+        h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+        h3 {
+            margin: 0 0 14px;
+            font-size: 18px;
+        }
+        .lede {
+            margin: 0;
+            color: var(--muted);
+            max-width: 760px;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 12px;
+        }
+        .metric {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 96px;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .metric:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(31, 38, 35, .08);
+        }
+        .metric span {
+            display: block;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .metric strong {
+            display: block;
+            margin-top: 10px;
+            font-size: 25px;
+            line-height: 1.1;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 18px;
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 18px;
+            min-width: 0;
+        }
+        .wide {
+            grid-column: 1 / -1;
+        }
+        .spotlight {
+            background: linear-gradient(135deg, #ffffff 0%, #eef5f1 100%);
+            border-color: #c7d8d2;
+        }
+        .compact-panel {
+            align-self: stretch;
+        }
+        .rank-board {
+            display: grid;
+            gap: 10px;
+        }
+        .rank-item {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .rank-item:last-child {
+            border-bottom: 0;
+        }
+        .rank-item i {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-style: normal;
+            font-weight: 750;
+            font-size: 12px;
+        }
+        .rank-item span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .rank-item b {
+            white-space: nowrap;
+        }
+        .quality-band {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .quality-tile {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px;
+            background: #fff8f2;
+        }
+        .quality-tile span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .quality-tile strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 22px;
+        }
+        .year-chart {
+            display: flex;
+            align-items: end;
+            gap: 18px;
+            min-height: 250px;
+            padding-top: 24px;
+        }
+        .year-bar {
+            flex: 1;
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .year-value {
+            color: var(--ink);
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .column {
+            width: 72%;
+            background: linear-gradient(180deg, var(--primary), #63a49b);
+            border-radius: 6px 6px 0 0;
+        }
+        .vbar-chart {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            min-height: 300px;
+            overflow-x: auto;
+            padding-top: 20px;
+        }
+        .vbar {
+            min-width: 82px;
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .vbar span {
+            color: var(--ink);
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .vbar div {
+            width: 34px;
+            border-radius: 6px 6px 0 0;
+            background: linear-gradient(180deg, var(--accent), #d49a6b);
+        }
+        .vbar b {
+            max-width: 92px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .bar-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 12px;
+        }
+        .bar-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            font-size: 13px;
+        }
+        .bar-row span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .bar-row b {
+            white-space: nowrap;
+        }
+        .bar-track {
+            margin-top: 5px;
+            height: 10px;
+            background: var(--primary-soft);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 999px;
+        }
+        .donut-wrap {
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            align-items: center;
+            gap: 22px;
+        }
+        .donut {
+            width: 220px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            position: relative;
+        }
+        .donut::after {
+            content: "";
+            position: absolute;
+            width: 132px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--panel);
+        }
+        .donut strong,
+        .donut small {
+            z-index: 1;
+        }
+        .donut strong {
+            align-self: end;
+            font-size: 23px;
+        }
+        .donut small {
+            align-self: start;
+            color: var(--muted);
+        }
+        .legend {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+        }
+        .legend li {
+            display: grid;
+            grid-template-columns: 12px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+        }
+        .legend span {
+            width: 12px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+        }
+        .legend b {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .legend em {
+            color: var(--muted);
+            font-style: normal;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            color: var(--muted);
+            font-weight: 650;
+        }
+        footer {
+            color: var(--muted);
+            font-size: 12px;
+            padding-top: 8px;
+        }
+        @media (max-width: 980px) {
+            header, main { padding-left: 20px; padding-right: 20px; }
+            .header-line { align-items: start; flex-direction: column; }
+            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid-2,
+            .tempo-page.active,
+            .territory-page.active,
+            .acts-page.active,
+            .quality-page.active { grid-template-columns: 1fr; }
+            .donut-wrap { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .metrics { grid-template-columns: 1fr; }
+            header h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-line">
+            <div>
+                <h1>Pulse Sante</h1>
+                <p>Une lecture vivante des remboursements, des usages et des zones de friction.</p>
+            </div>
+            <div class="period-pill">2009 - 2011</div>
+        </div>
+        <nav aria-label="Navigation du dashboard">
+            <button class="active" type="button" data-page-target="overview">Accueil</button>
+            <button type="button" data-page-target="tempo">Le rythme des soins</button>
+            <button type="button" data-page-target="territoires">Les territoires qui pesent</button>
+            <button type="button" data-page-target="actes">Les actes qui tirent les couts</button>
+            <button type="button" data-page-target="qualite">Les signaux faibles</button>
+        </nav>
+    </header>
+    <main>
+        <section class="page overview-page active" id="overview">
+            <div>
+                <h2>Accueil</h2>
+            </div>
+            <div class="metrics">
+        <article class="metric">
+            <span>Sinistres</span>
+            <strong>976 078</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Beneficiaires</span>
+            <strong>30 499</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Contrats</span>
+            <strong>64 500</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Frais reels</span>
+            <strong>48 491 669 EUR</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Rembourse mutuelle</span>
+            <strong>22 426 173 EUR</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Reste a charge</span>
+            <strong>7 550 567 EUR</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Prise en charge</span>
+            <strong>84,43 %</strong>
+        </article>
+    
+        <article class="metric">
+            <span>Delai moyen</span>
+            <strong>33,9 jours</strong>
+        </article>
+    </div>
+            <article class="panel wide spotlight">
+                <h3>La pression financiere</h3>
+                <div class="year-chart">
+            <div class="year-bar">
+                <div class="year-value">11 214 030 EUR</div>
+                <div class="column" style="height: 101.17px"></div>
+                <span>2010</span>
+            </div>
+            
+            <div class="year-bar">
+                <div class="year-value">19 950 996 EUR</div>
+                <div class="column" style="height: 180.00px"></div>
+                <span>2011</span>
+            </div>
+            
+            <div class="year-bar">
+                <div class="year-value">17 326 643 EUR</div>
+                <div class="column" style="height: 156.32px"></div>
+                <span>2012</span>
+            </div>
+            </div>
+            </article>
+        </section>
+        <section class="page tempo-page" id="tempo">
+            <article class="panel spotlight">
+                <h2>Le rythme des soins</h2>
+                <div class="year-chart">
+            <div class="year-bar">
+                <div class="year-value">11 214 030 EUR</div>
+                <div class="column" style="height: 101.17px"></div>
+                <span>2010</span>
+            </div>
+            
+            <div class="year-bar">
+                <div class="year-value">19 950 996 EUR</div>
+                <div class="column" style="height: 180.00px"></div>
+                <span>2011</span>
+            </div>
+            
+            <div class="year-bar">
+                <div class="year-value">17 326 643 EUR</div>
+                <div class="column" style="height: 156.32px"></div>
+                <span>2012</span>
+            </div>
+            </div>
+            </article>
+            <article class="panel compact-panel">
+                <h2>Contrats sous tension</h2>
+                <ul class="bar-list">
+            <li>
+                <div class="bar-row">
+                    <span>Privilège</span>
+                    <b>10 797 368 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 100.00%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Confort</span>
+                    <b>6 330 267 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 58.63%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Privilège spécifique</span>
+                    <b>2 129 412 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 19.72%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Confort spécifique</span>
+                    <b>1 486 552 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 13.77%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>TM+</span>
+                    <b>1 355 424 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 12.55%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>TM+ spécifique</span>
+                    <b>327 150 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 3.03%"></div></div>
+            </li>
+            </ul>
+            </article>
+        </section>
+        <section class="page territory-page" id="territoires">
+            <article class="panel compact-panel">
+                <h2>Classement regional</h2>
+                <ul class="bar-list">
+            <li>
+                <div class="bar-row">
+                    <span>Ile-de-France</span>
+                    <b>20 447 619 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 100.00%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Provence-Alpes-Côte d&#x27;Azur</span>
+                    <b>5 350 749 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 26.17%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Auvergne-Rhône-Alpes</span>
+                    <b>4 676 528 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 22.87%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Alsace-Champagne-Ardenne-Lorraine</span>
+                    <b>4 341 123 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 21.23%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Nord-Pas-de-Calais-Picardie</span>
+                    <b>3 482 447 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 17.03%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Languedoc-Roussillon-Midi-Pyrénées</span>
+                    <b>3 155 932 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 15.43%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Aquitaine-Limousin-Poitou-Charentes</span>
+                    <b>1 821 326 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 8.91%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Normandie</span>
+                    <b>1 397 655 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 6.84%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Pays de la Loire</span>
+                    <b>1 112 779 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 5.44%"></div></div>
+            </li>
+            
+            <li>
+                <div class="bar-row">
+                    <span>Bretagne</span>
+                    <b>1 006 487 EUR</b>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 4.92%"></div></div>
+            </li>
+            </ul>
+            </article>
+            <article class="panel spotlight">
+                <h2>Les territoires qui pesent</h2>
+                <div class="vbar-chart">
+            <div class="vbar" title="Ile-de-France - 20 447 619 EUR">
+                <span>20 447 619 EUR</span>
+                <div style="height: 210.00px"></div>
+                <b>Ile-de-France</b>
+            </div>
+            
+            <div class="vbar" title="Provence-Alpes-Côte d&#x27;Azur - 5 350 749 EUR">
+                <span>5 350 749 EUR</span>
+                <div style="height: 54.95px"></div>
+                <b>Provence-Alpes-Côte d&#x27;Azur</b>
+            </div>
+            
+            <div class="vbar" title="Auvergne-Rhône-Alpes - 4 676 528 EUR">
+                <span>4 676 528 EUR</span>
+                <div style="height: 48.03px"></div>
+                <b>Auvergne-Rhône-Alpes</b>
+            </div>
+            
+            <div class="vbar" title="Alsace-Champagne-Ardenne-Lorraine - 4 341 123 EUR">
+                <span>4 341 123 EUR</span>
+                <div style="height: 44.58px"></div>
+                <b>Alsace-Champagne-Ardenne-Lorraine</b>
+            </div>
+            
+            <div class="vbar" title="Nord-Pas-de-Calais-Picardie - 3 482 447 EUR">
+                <span>3 482 447 EUR</span>
+                <div style="height: 35.77px"></div>
+                <b>Nord-Pas-de-Calais-Picardie</b>
+            </div>
+            
+            <div class="vbar" title="Languedoc-Roussillon-Midi-Pyrénées - 3 155 932 EUR">
+                <span>3 155 932 EUR</span>
+                <div style="height: 32.41px"></div>
+                <b>Languedoc-Roussillon-Midi-Pyrénées</b>
+            </div>
+            
+            <div class="vbar" title="Aquitaine-Limousin-Poitou-Charentes - 1 821 326 EUR">
+                <span>1 821 326 EUR</span>
+                <div style="height: 18.71px"></div>
+                <b>Aquitaine-Limousin-Poitou-Charentes</b>
+            </div>
+            
+            <div class="vbar" title="Normandie - 1 397 655 EUR">
+                <span>1 397 655 EUR</span>
+                <div style="height: 14.35px"></div>
+                <b>Normandie</b>
+            </div>
+            
+            <div class="vbar" title="Pays de la Loire - 1 112 779 EUR">
+                <span>1 112 779 EUR</span>
+                <div style="height: 11.43px"></div>
+                <b>Pays de la Loire</b>
+            </div>
+            
+            <div class="vbar" title="Bretagne - 1 006 487 EUR">
+                <span>1 006 487 EUR</span>
+                <div style="height: 10.34px"></div>
+                <b>Bretagne</b>
+            </div>
+            </div>
+            </article>
+        </section>
+        <section class="page acts-page" id="actes">
+            <article class="panel">
+                <h2>Repartition des actes</h2>
+                
+        <div class="donut-wrap">
+            <div class="donut" style="background: conic-gradient(#16615b 0.00% 6.57%, #b45f2a 6.57% 46.46%, #4a7c9b 46.46% 48.79%, #85734d 48.79% 65.26%, #7b5b8f 65.26% 66.51%, #3f7d4c 66.51% 72.88%, #9a4e55 72.88% 84.58%)">
+                <strong>935 757</strong>
+                <small>sinistres</small>
+            </div>
+            <ul class="legend">
+            <li>
+                <span style="background: #16615b"></span>
+                <b>Dentaire</b>
+                <em>6.6%</em>
+            </li>
+            
+            <li>
+                <span style="background: #b45f2a"></span>
+                <b>Pharmacie</b>
+                <em>39.9%</em>
+            </li>
+            
+            <li>
+                <span style="background: #4a7c9b"></span>
+                <b>Optique</b>
+                <em>2.3%</em>
+            </li>
+            
+            <li>
+                <span style="background: #85734d"></span>
+                <b>Consultation</b>
+                <em>16.5%</em>
+            </li>
+            
+            <li>
+                <span style="background: #7b5b8f"></span>
+                <b>Hospitalisation</b>
+                <em>1.3%</em>
+            </li>
+            
+            <li>
+                <span style="background: #3f7d4c"></span>
+                <b>Radiologie</b>
+                <em>6.4%</em>
+            </li>
+            
+            <li>
+                <span style="background: #9a4e55"></span>
+                <b>Autre</b>
+                <em>11.7%</em>
+            </li>
+            </ul>
+        </div>
+    
+            </article>
+            <article class="panel spotlight">
+                <h2>Les actes qui tirent les couts</h2>
+                <div class="rank-board">
+                    <div class="rank-item"><i>1</i><span>Dentaire</span><b>9 488 195 EUR</b></div><div class="rank-item"><i>2</i><span>Pharmacie</span><b>7 980 144 EUR</b></div><div class="rank-item"><i>3</i><span>Optique</span><b>6 224 906 EUR</b></div><div class="rank-item"><i>4</i><span>Consultation</span><b>6 011 914 EUR</b></div><div class="rank-item"><i>5</i><span>Hospitalisation</span><b>5 857 853 EUR</b></div><div class="rank-item"><i>6</i><span>Radiologie</span><b>3 406 709 EUR</b></div><div class="rank-item"><i>7</i><span>Autre</span><b>3 261 749 EUR</b></div><div class="rank-item"><i>8</i><span>Biologie</span><b>2 244 517 EUR</b></div>
+                </div>
+            </article>
+        </section>
+        <section class="page quality-page" id="qualite">
+            <article class="panel spotlight">
+                <h2>Les signaux faibles</h2>
+                <div class="quality-band">
+                    <div class="quality-tile">
+                        <span>Motifs observes</span>
+                        <strong>4</strong>
+                    </div>
+                    <div class="quality-tile">
+                        <span>Premier motif</span>
+                        <strong>contrat introuvable</strong>
+                    </div>
+                </div>
+            </article>
+            <article class="panel">
+                <h2>Detail des rejets</h2>
+                <table><thead><tr><th>Motif</th><th>Rejets</th><th>Taux</th></tr></thead><tbody><tr><td>contrat introuvable</td><td>68102</td><td>6.50</td></tr><tr><td>meteo introuvable</td><td>3533</td><td>0.34</td></tr><tr><td>beneficiaire introuvable</td><td>158</td><td>0.02</td></tr><tr><td>age invalide</td><td>111</td><td>0.01</td></tr></tbody></table>
+            </article>
+            <article class="panel wide">
+                <h2>Qui consomme le plus ?</h2>
+                <table><thead><tr><th>Tranche</th><th>Sinistres</th><th>Frais reels</th></tr></thead><tbody><tr><td>Nourrisson</td><td>54616</td><td>1 549 383 EUR</td></tr><tr><td>Enfant</td><td>87793</td><td>3 247 810 EUR</td></tr><tr><td>Pré-adolescent</td><td>29689</td><td>2 087 337 EUR</td></tr><tr><td>Adolescent</td><td>32660</td><td>1 924 887 EUR</td></tr><tr><td>Jeune adulte</td><td>49775</td><td>2 451 998 EUR</td></tr><tr><td>Adulte</td><td>572464</td><td>29 176 599 EUR</td></tr><tr><td>Senior</td><td>149081</td><td>8 053 656 EUR</td></tr></tbody></table>
+            </article>
+        </section>
+        <footer>
+            Genere depuis PostgreSQL avec scripts/build_dashboard.py.
+        </footer>
+    </main>
+    <script>
+        const buttons = document.querySelectorAll("[data-page-target]");
+        const pages = document.querySelectorAll(".page");
+
+        buttons.forEach((button) => {
+            button.addEventListener("click", () => {
+                const target = button.dataset.pageTarget;
+                buttons.forEach((item) => item.classList.toggle("active", item === button));
+                pages.forEach((page) => page.classList.toggle("active", page.id === target));
+            });
+        });
+    </script>
+</body>
+</html>
