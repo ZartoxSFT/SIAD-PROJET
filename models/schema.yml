@@ -1,0 +1,153 @@
+version: 2
+
+models:
+  - name: silver_adhesion
+    description: "Cleaned adhesion details from bronze_adhesion_detail."
+    columns:
+      - name: num_adhesion
+        tests: [not_null]
+      - name: num_beneficiaire_unique
+        tests: [not_null]
+      - name: num_beneficiaire
+        tests: [not_null]
+      - name: code_postal
+        tests: [not_null]
+      - name: exercice_paiement
+        tests: [not_null]
+      - name: date_naissance_assure
+        tests: [not_null]
+      - name: date_naissance_beneficiaire
+        tests: [not_null]
+      - name: type_beneficiaire
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['AS', 'CO', 'EN']
+      - name: code_profession
+        tests:
+          - relationships:
+              arguments:
+                to: ref('silver_classification_cnn')
+                field: code_profession
+
+  - name: silver_beneficiaire
+    description: "Cleaned beneficiaries with Talaxie sex filter."
+    columns:
+      - name: num_beneficiaire
+        tests: [not_null, unique]
+      - name: sexe
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Homme', 'Femme']
+      - name: regime_social
+        tests: [not_null]
+
+  - name: silver_dept_region
+    description: "Cleaned department and region reference."
+    columns:
+      - name: code_departement
+        tests: [not_null, unique]
+      - name: nom_departement
+        tests: [not_null]
+      - name: code_region
+        tests: [not_null]
+      - name: nom_region
+        tests: [not_null]
+
+  - name: silver_prestations
+    description: "Cleaned health benefits with typed dates and non-negative amounts."
+    columns:
+      - name: num_sinistre
+        tests: [not_null]
+      - name: num_adhesion
+        tests: [not_null]
+      - name: num_beneficiaire
+        tests: [not_null]
+      - name: num_beneficiaire_sinistre
+        tests: [not_null]
+      - name: acte
+        tests: [not_null]
+      - name: date_soins
+        tests: [not_null]
+      - name: date_remboursement
+        tests: [not_null]
+      - name: frais_reel_assure
+        tests: [not_null]
+      - name: montant_secu
+        tests: [not_null]
+      - name: montant_rembourse
+        tests: [not_null]
+
+  - name: silver_meteo
+    description: "Cleaned daily weather by department."
+    columns:
+      - name: date_meteo
+        tests: [not_null]
+      - name: date_meteo_dd_mm_yyyy
+        tests: [not_null]
+      - name: code_departement
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_dept_region')
+                field: code_departement
+              config:
+                where: "code_departement not in ('2A', '2B')"
+      - name: temp_min
+        tests: [not_null]
+      - name: temp_max
+        tests: [not_null]
+      - name: temperature
+        tests: [not_null]
+
+  - name: silver_classification_cnn
+    description: "Cleaned CCN profession classification prepared for code_profession joins."
+    columns:
+      - name: code_profession
+        tests: [not_null, unique]
+      - name: niveau
+        tests: [not_null]
+      - name: categorie
+        tests: [not_null]
+      - name: famille_metier
+        tests: [not_null]
+      - name: intitule
+        tests: [not_null]
+
+  - name: rejets_adhesion
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_beneficiaire
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_prestations
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_meteo
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]
+
+  - name: rejets_classification_cnn
+    columns:
+      - name: ligne_source
+        tests: [not_null]
+      - name: raison_rejet
+        tests: [not_null]

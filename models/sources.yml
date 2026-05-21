@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: "Raw tables loaded from source files."
+    tables:
+      - name: bronze_adhesion_detail
+        description: "Raw adhesion details from Adhesion_detail.csv."
+      - name: bronze_beneficiaire
+        description: "Raw beneficiaries from Beneficiaire.csv."
+      - name: bronze_dept_region
+        description: "Raw department and region reference from Dept_region.csv."
+      - name: bronze_meteo_by_dep
+        description: "Raw daily weather by department from MeteoByDep.csv."
+      - name: bronze_prestations_sante
+        description: "Raw health benefits from Prestations_sante.csv."
+      - name: bronze_classification_ccn_idcc218
+        description: "Raw CCN profession classification from Classification_CCN_IDCC218.xlsx."
