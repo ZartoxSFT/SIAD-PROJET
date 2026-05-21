@@ -10,8 +10,8 @@ with cleaned as (
             when nullif(trim(niveau), '') is not null and trim(niveau) ~ '^\d+$'
             then trim(niveau)::integer
         end as niveau,
-        initcap(nullif(trim(categorie), '')) as categorie,
-        initcap(nullif(trim(famille_metier), '')) as famille_metier,
+        nullif(trim(categorie), '') as categorie,
+        nullif(trim(famille_metier), '') as famille_metier,
         nullif(trim(intitule), '') as intitule
     from {{ source('bronze', 'bronze_classification_ccn_idcc218') }}
 ),
