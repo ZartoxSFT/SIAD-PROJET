@@ -9,7 +9,7 @@ from build_gold import DEFAULT_CONFIG_PATH, connect, read_db_properties
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "dashboard" / "gold_dashboard.html"
+DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "dashboard" / "pulse_sante.html"
 
 
 def fetch_one(cursor, query: str) -> dict[str, Any]:
@@ -77,6 +77,25 @@ def bar_list(rows: list[dict[str, Any]], label_key: str, value_key: str, value_f
     return f"<ul class=\"bar-list\">{''.join(items)}</ul>"
 
 
+def vertical_bar_chart(rows: list[dict[str, Any]], label_key: str, value_key: str, value_formatter=fmt_money) -> str:
+    maximum = max_value(rows, value_key)
+    bars = []
+    for row in rows:
+        value = float(row[value_key] or 0)
+        height = 0 if maximum == 0 else max(10, (value / maximum) * 210)
+        label = str(row[label_key] or "Non renseigne")
+        bars.append(
+            f"""
+            <div class="vbar" title="{html.escape(label)} - {html.escape(value_formatter(value))}">
+                <span>{html.escape(value_formatter(value))}</span>
+                <div style="height: {height:.2f}px"></div>
+                <b>{html.escape(label)}</b>
+            </div>
+            """
+        )
+    return f"<div class=\"vbar-chart\">{''.join(bars)}</div>"
+
+
 def yearly_chart(rows: list[dict[str, Any]]) -> str:
     maximum = max_value(rows, "frais_reel_total")
     bars = []
@@ -93,6 +112,43 @@ def yearly_chart(rows: list[dict[str, Any]]) -> str:
             """
         )
     return f"<div class=\"year-chart\">{''.join(bars)}</div>"
+
+
+def donut_chart(rows: list[dict[str, Any]], label_key: str, value_key: str) -> str:
+    total = sum(float(row[value_key] or 0) for row in rows)
+    if total == 0:
+        return "<div class=\"donut-wrap\"><div class=\"donut empty\"></div></div>"
+
+    colors = ["#16615b", "#b45f2a", "#4a7c9b", "#85734d", "#7b5b8f", "#3f7d4c", "#9a4e55"]
+    segments = []
+    offset = 0.0
+    legend_items = []
+    for index, row in enumerate(rows[:7]):
+        value = float(row[value_key] or 0)
+        share = value / total * 100
+        color = colors[index % len(colors)]
+        segments.append(f"{color} {offset:.2f}% {offset + share:.2f}%")
+        offset += share
+        label = str(row[label_key] or "Non renseigne")
+        legend_items.append(
+            f"""
+            <li>
+                <span style="background: {color}"></span>
+                <b>{html.escape(label)}</b>
+                <em>{share:.1f}%</em>
+            </li>
+            """
+        )
+
+    return f"""
+        <div class="donut-wrap">
+            <div class="donut" style="background: conic-gradient({', '.join(segments)})">
+                <strong>{fmt_number(total)}</strong>
+                <small>sinistres</small>
+            </div>
+            <ul class="legend">{''.join(legend_items)}</ul>
+        </div>
+    """
 
 
 def table(rows: list[dict[str, Any]], columns: list[tuple[str, str]], money_columns: set[str] | None = None) -> str:
@@ -132,18 +188,19 @@ def render_dashboard(data: dict[str, Any]) -> str:
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard Gold SIAD</title>
+    <title>Pulse Sante</title>
     <style>
         :root {{
-            --bg: #f6f7f2;
+            --bg: #f4f2ea;
             --panel: #ffffff;
-            --ink: #1c2520;
-            --muted: #647067;
-            --line: #d9ded5;
+            --ink: #1f2623;
+            --muted: #66706b;
+            --line: #d7d3c8;
             --primary: #16615b;
-            --primary-soft: #d7ebe7;
+            --primary-soft: #d9ebe8;
             --accent: #b45f2a;
-            --accent-soft: #f3dfd0;
+            --accent-soft: #f4dfcf;
+            --blue: #4a7c9b;
         }}
         * {{ box-sizing: border-box; }}
         body {{
@@ -153,13 +210,19 @@ def render_dashboard(data: dict[str, Any]) -> str:
             font-family: Segoe UI, Arial, sans-serif;
         }}
         header {{
-            padding: 28px 40px 18px;
+            padding: 30px 40px 22px;
             border-bottom: 1px solid var(--line);
-            background: #fbfcf8;
+            background: linear-gradient(135deg, #fbfbf5 0%, #e8f0ec 100%);
+        }}
+        .header-line {{
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
         }}
         header h1 {{
             margin: 0;
-            font-size: 30px;
+            font-size: 34px;
             font-weight: 750;
         }}
         header p {{
@@ -167,18 +230,57 @@ def render_dashboard(data: dict[str, Any]) -> str:
             color: var(--muted);
             font-size: 15px;
         }}
+        .period-pill {{
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, .72);
+            border-radius: 999px;
+            padding: 8px 13px;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }}
+        nav {{
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }}
+        nav button {{
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, .76);
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font: inherit;
+        }}
+        nav button.active {{
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }}
         main {{
             padding: 26px 40px 42px;
-            display: grid;
+        }}
+        .page {{
+            display: none;
             gap: 24px;
         }}
-        section {{
+        .page.active {{
             display: grid;
-            gap: 14px;
         }}
         h2 {{
             margin: 0;
             font-size: 20px;
+        }}
+        h3 {{
+            margin: 0 0 14px;
+            font-size: 18px;
+        }}
+        .lede {{
+            margin: 0;
+            color: var(--muted);
+            max-width: 760px;
         }}
         .metrics {{
             display: grid;
@@ -191,6 +293,11 @@ def render_dashboard(data: dict[str, Any]) -> str:
             border-radius: 8px;
             padding: 16px;
             min-height: 96px;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }}
+        .metric:hover {{
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(31, 38, 35, .08);
         }}
         .metric span {{
             display: block;
@@ -214,6 +321,9 @@ def render_dashboard(data: dict[str, Any]) -> str:
             border-radius: 8px;
             padding: 18px;
             min-width: 0;
+        }}
+        .wide {{
+            grid-column: 1 / -1;
         }}
         .year-chart {{
             display: flex;
@@ -239,6 +349,39 @@ def render_dashboard(data: dict[str, Any]) -> str:
             width: 72%;
             background: linear-gradient(180deg, var(--primary), #63a49b);
             border-radius: 6px 6px 0 0;
+        }}
+        .vbar-chart {{
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            min-height: 300px;
+            overflow-x: auto;
+            padding-top: 20px;
+        }}
+        .vbar {{
+            min-width: 82px;
+            display: grid;
+            justify-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }}
+        .vbar span {{
+            color: var(--ink);
+            font-weight: 650;
+            white-space: nowrap;
+        }}
+        .vbar div {{
+            width: 34px;
+            border-radius: 6px 6px 0 0;
+            background: linear-gradient(180deg, var(--accent), #d49a6b);
+        }}
+        .vbar b {{
+            max-width: 92px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
         }}
         .bar-list {{
             list-style: none;
@@ -273,6 +416,68 @@ def render_dashboard(data: dict[str, Any]) -> str:
             background: var(--primary);
             border-radius: 999px;
         }}
+        .donut-wrap {{
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr);
+            align-items: center;
+            gap: 22px;
+        }}
+        .donut {{
+            width: 220px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            position: relative;
+        }}
+        .donut::after {{
+            content: "";
+            position: absolute;
+            width: 132px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--panel);
+        }}
+        .donut strong,
+        .donut small {{
+            z-index: 1;
+        }}
+        .donut strong {{
+            align-self: end;
+            font-size: 23px;
+        }}
+        .donut small {{
+            align-self: start;
+            color: var(--muted);
+        }}
+        .legend {{
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+        }}
+        .legend li {{
+            display: grid;
+            grid-template-columns: 12px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+        }}
+        .legend span {{
+            width: 12px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+        }}
+        .legend b {{
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }}
+        .legend em {{
+            color: var(--muted);
+            font-style: normal;
+        }}
         table {{
             width: 100%;
             border-collapse: collapse;
@@ -295,8 +500,10 @@ def render_dashboard(data: dict[str, Any]) -> str:
         }}
         @media (max-width: 980px) {{
             header, main {{ padding-left: 20px; padding-right: 20px; }}
+            .header-line {{ align-items: start; flex-direction: column; }}
             .metrics {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
             .grid-2 {{ grid-template-columns: 1fr; }}
+            .donut-wrap {{ grid-template-columns: 1fr; }}
         }}
         @media (max-width: 560px) {{
             .metrics {{ grid-template-columns: 1fr; }}
@@ -306,48 +513,90 @@ def render_dashboard(data: dict[str, Any]) -> str:
 </head>
 <body>
     <header>
-        <h1>Dashboard Gold SIAD</h1>
-        <p>Vue de pilotage construite depuis les vues KPI du schema gold.</p>
+        <div class="header-line">
+            <div>
+                <h1>Pulse Sante</h1>
+                <p>Une lecture vivante des remboursements, des usages et des zones de friction.</p>
+            </div>
+            <div class="period-pill">2009 - 2011</div>
+        </div>
+        <nav aria-label="Navigation du dashboard">
+            <button class="active" type="button" data-page-target="overview">Ce qui compte</button>
+            <button type="button" data-page-target="tempo">Le rythme des soins</button>
+            <button type="button" data-page-target="territoires">Les territoires qui pesent</button>
+            <button type="button" data-page-target="actes">Les actes qui tirent les couts</button>
+            <button type="button" data-page-target="qualite">Les signaux faibles</button>
+        </nav>
     </header>
     <main>
-        <section>
-            <h2>Vue generale</h2>
+        <section class="page active" id="overview">
+            <div>
+                <h2>Ce qui compte vraiment</h2>
+                <p class="lede">Les indicateurs qui donnent le ton du portefeuille : volume, charge, remboursement et vitesse de traitement.</p>
+            </div>
             <div class="metrics">{''.join(metric_card(label, value) for label, value in cards)}</div>
+            <article class="panel wide">
+                <h3>La pression financiere en un regard</h3>
+                {yearly_chart(data["annual"])}
+            </article>
         </section>
-        <section class="grid-2">
+        <section class="page grid-2" id="tempo">
             <article class="panel">
-                <h2>Evolution annuelle des frais reels</h2>
+                <h2>Le rythme des soins</h2>
+                <p class="lede">Les remboursements suivent-ils la meme trajectoire que les frais reels ?</p>
                 {yearly_chart(data["annual"])}
             </article>
             <article class="panel">
-                <h2>Top regions par frais reels</h2>
-                {bar_list(data["regions"], "region", "frais_reel_total")}
-            </article>
-        </section>
-        <section class="grid-2">
-            <article class="panel">
-                <h2>Top categories d'actes</h2>
-                {bar_list(data["actes"], "categ_acte", "frais_reel_total")}
-            </article>
-            <article class="panel">
-                <h2>Contrats par montant rembourse</h2>
+                <h2>Contrats sous tension</h2>
                 {bar_list(data["contrats"], "categ_formule", "montant_rembourse_total")}
             </article>
         </section>
-        <section class="grid-2">
+        <section class="page grid-2" id="territoires">
             <article class="panel">
-                <h2>Tranches d'age</h2>
-                {table(data["ages"], [("gp_age", "Tranche"), ("nb_sinistres", "Sinistres"), ("frais_reel_total", "Frais reels")], {"frais_reel_total"})}
+                <h2>Les territoires qui pesent</h2>
+                {vertical_bar_chart(data["regions"], "region", "frais_reel_total")}
             </article>
             <article class="panel">
-                <h2>Qualite des rejets</h2>
+                <h2>Lecture rapide par region</h2>
+                {bar_list(data["regions"], "region", "frais_reel_total")}
+            </article>
+        </section>
+        <section class="page grid-2" id="actes">
+            <article class="panel">
+                <h2>Les actes qui tirent les couts</h2>
+                {donut_chart(data["actes"], "categ_acte", "nb_sinistres")}
+            </article>
+            <article class="panel">
+                <h2>Depenses par categorie</h2>
+                {bar_list(data["actes"], "categ_acte", "frais_reel_total")}
+            </article>
+        </section>
+        <section class="page grid-2" id="qualite">
+            <article class="panel">
+                <h2>Les signaux faibles</h2>
                 {table(data["rejets"], [("motif_rejet", "Motif"), ("nb_rejets", "Rejets"), ("taux_rejet_pct", "Taux")])}
+            </article>
+            <article class="panel">
+                <h2>Qui consomme le plus ?</h2>
+                {table(data["ages"], [("gp_age", "Tranche"), ("nb_sinistres", "Sinistres"), ("frais_reel_total", "Frais reels")], {"frais_reel_total"})}
             </article>
         </section>
         <footer>
             Genere depuis PostgreSQL avec scripts/build_dashboard.py.
         </footer>
     </main>
+    <script>
+        const buttons = document.querySelectorAll("[data-page-target]");
+        const pages = document.querySelectorAll(".page");
+
+        buttons.forEach((button) => {{
+            button.addEventListener("click", () => {{
+                const target = button.dataset.pageTarget;
+                buttons.forEach((item) => item.classList.toggle("active", item === button));
+                pages.forEach((page) => page.classList.toggle("active", page.id === target));
+            }});
+        }});
+    </script>
 </body>
 </html>
 """
@@ -373,7 +622,9 @@ def load_dashboard_data(config_path: Path) -> dict[str, Any]:
                 "actes": fetch_all(
                     cursor,
                     """
-                    SELECT categ_acte, SUM(frais_reel_total) AS frais_reel_total
+                    SELECT categ_acte,
+                           SUM(nb_sinistres) AS nb_sinistres,
+                           SUM(frais_reel_total) AS frais_reel_total
                     FROM gold.kpi_acte
                     GROUP BY categ_acte
                     ORDER BY frais_reel_total DESC

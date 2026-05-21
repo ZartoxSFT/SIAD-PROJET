@@ -121,6 +121,6 @@ python scripts\build_dashboard.py
 
 Le script lit `db.properties`, interroge les vues `gold.kpi_*`, puis cree :
 
-- `dashboard/gold_dashboard.html`
+- `dashboard/pulse_sante.html`
 
 Ce fichier peut etre ouvert directement dans un navigateur.

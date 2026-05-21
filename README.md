@@ -70,4 +70,4 @@ python scripts\build_dashboard.py
 
 Le fichier est genere dans :
 
-- `dashboard/gold_dashboard.html`
+- `dashboard/pulse_sante.html`
