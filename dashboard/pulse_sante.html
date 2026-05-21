@@ -84,6 +84,25 @@
         .page.active {
             display: grid;
         }
+        .overview-page.active {
+            grid-template-columns: 1fr;
+        }
+        .tempo-page.active {
+            grid-template-columns: 1.35fr .65fr;
+            align-items: start;
+        }
+        .territory-page.active {
+            grid-template-columns: .9fr 1.1fr;
+            align-items: start;
+        }
+        .acts-page.active {
+            grid-template-columns: 1fr 1fr;
+            align-items: start;
+        }
+        .quality-page.active {
+            grid-template-columns: .78fr 1.22fr;
+            align-items: start;
+        }
         h2 {
             margin: 0;
             font-size: 20px;
@@ -139,6 +158,68 @@
         }
         .wide {
             grid-column: 1 / -1;
+        }
+        .spotlight {
+            background: linear-gradient(135deg, #ffffff 0%, #eef5f1 100%);
+            border-color: #c7d8d2;
+        }
+        .compact-panel {
+            align-self: stretch;
+        }
+        .rank-board {
+            display: grid;
+            gap: 10px;
+        }
+        .rank-item {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .rank-item:last-child {
+            border-bottom: 0;
+        }
+        .rank-item i {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-style: normal;
+            font-weight: 750;
+            font-size: 12px;
+        }
+        .rank-item span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .rank-item b {
+            white-space: nowrap;
+        }
+        .quality-band {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .quality-tile {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px;
+            background: #fff8f2;
+        }
+        .quality-tile span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .quality-tile strong {
+            display: block;
+            margin-top: 8px;
+            font-size: 22px;
         }
         .year-chart {
             display: flex;
@@ -317,7 +398,11 @@
             header, main { padding-left: 20px; padding-right: 20px; }
             .header-line { align-items: start; flex-direction: column; }
             .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .grid-2 { grid-template-columns: 1fr; }
+            .grid-2,
+            .tempo-page.active,
+            .territory-page.active,
+            .acts-page.active,
+            .quality-page.active { grid-template-columns: 1fr; }
             .donut-wrap { grid-template-columns: 1fr; }
         }
         @media (max-width: 560px) {
@@ -336,7 +421,7 @@
             <div class="period-pill">2009 - 2011</div>
         </div>
         <nav aria-label="Navigation du dashboard">
-            <button class="active" type="button" data-page-target="overview">Ce qui compte</button>
+            <button class="active" type="button" data-page-target="overview">Accueil</button>
             <button type="button" data-page-target="tempo">Le rythme des soins</button>
             <button type="button" data-page-target="territoires">Les territoires qui pesent</button>
             <button type="button" data-page-target="actes">Les actes qui tirent les couts</button>
@@ -344,10 +429,9 @@
         </nav>
     </header>
     <main>
-        <section class="page active" id="overview">
+        <section class="page overview-page active" id="overview">
             <div>
-                <h2>Ce qui compte vraiment</h2>
-                <p class="lede">Les indicateurs qui donnent le ton du portefeuille : volume, charge, remboursement et vitesse de traitement.</p>
+                <h2>Accueil</h2>
             </div>
             <div class="metrics">
         <article class="metric">
@@ -390,8 +474,8 @@
             <strong>33,9 jours</strong>
         </article>
     </div>
-            <article class="panel wide">
-                <h3>La pression financiere en un regard</h3>
+            <article class="panel wide spotlight">
+                <h3>La pression financiere</h3>
                 <div class="year-chart">
             <div class="year-bar">
                 <div class="year-value">11 214 030 EUR</div>
@@ -413,10 +497,9 @@
             </div>
             </article>
         </section>
-        <section class="page grid-2" id="tempo">
-            <article class="panel">
+        <section class="page tempo-page" id="tempo">
+            <article class="panel spotlight">
                 <h2>Le rythme des soins</h2>
-                <p class="lede">Les remboursements suivent-ils la meme trajectoire que les frais reels ?</p>
                 <div class="year-chart">
             <div class="year-bar">
                 <div class="year-value">11 214 030 EUR</div>
@@ -437,7 +520,7 @@
             </div>
             </div>
             </article>
-            <article class="panel">
+            <article class="panel compact-panel">
                 <h2>Contrats sous tension</h2>
                 <ul class="bar-list">
             <li>
@@ -490,73 +573,9 @@
             </ul>
             </article>
         </section>
-        <section class="page grid-2" id="territoires">
-            <article class="panel">
-                <h2>Les territoires qui pesent</h2>
-                <div class="vbar-chart">
-            <div class="vbar" title="Ile-de-France - 20 447 619 EUR">
-                <span>20 447 619 EUR</span>
-                <div style="height: 210.00px"></div>
-                <b>Ile-de-France</b>
-            </div>
-            
-            <div class="vbar" title="Provence-Alpes-Côte d&#x27;Azur - 5 350 749 EUR">
-                <span>5 350 749 EUR</span>
-                <div style="height: 54.95px"></div>
-                <b>Provence-Alpes-Côte d&#x27;Azur</b>
-            </div>
-            
-            <div class="vbar" title="Auvergne-Rhône-Alpes - 4 676 528 EUR">
-                <span>4 676 528 EUR</span>
-                <div style="height: 48.03px"></div>
-                <b>Auvergne-Rhône-Alpes</b>
-            </div>
-            
-            <div class="vbar" title="Alsace-Champagne-Ardenne-Lorraine - 4 341 123 EUR">
-                <span>4 341 123 EUR</span>
-                <div style="height: 44.58px"></div>
-                <b>Alsace-Champagne-Ardenne-Lorraine</b>
-            </div>
-            
-            <div class="vbar" title="Nord-Pas-de-Calais-Picardie - 3 482 447 EUR">
-                <span>3 482 447 EUR</span>
-                <div style="height: 35.77px"></div>
-                <b>Nord-Pas-de-Calais-Picardie</b>
-            </div>
-            
-            <div class="vbar" title="Languedoc-Roussillon-Midi-Pyrénées - 3 155 932 EUR">
-                <span>3 155 932 EUR</span>
-                <div style="height: 32.41px"></div>
-                <b>Languedoc-Roussillon-Midi-Pyrénées</b>
-            </div>
-            
-            <div class="vbar" title="Aquitaine-Limousin-Poitou-Charentes - 1 821 326 EUR">
-                <span>1 821 326 EUR</span>
-                <div style="height: 18.71px"></div>
-                <b>Aquitaine-Limousin-Poitou-Charentes</b>
-            </div>
-            
-            <div class="vbar" title="Normandie - 1 397 655 EUR">
-                <span>1 397 655 EUR</span>
-                <div style="height: 14.35px"></div>
-                <b>Normandie</b>
-            </div>
-            
-            <div class="vbar" title="Pays de la Loire - 1 112 779 EUR">
-                <span>1 112 779 EUR</span>
-                <div style="height: 11.43px"></div>
-                <b>Pays de la Loire</b>
-            </div>
-            
-            <div class="vbar" title="Bretagne - 1 006 487 EUR">
-                <span>1 006 487 EUR</span>
-                <div style="height: 10.34px"></div>
-                <b>Bretagne</b>
-            </div>
-            </div>
-            </article>
-            <article class="panel">
-                <h2>Lecture rapide par region</h2>
+        <section class="page territory-page" id="territoires">
+            <article class="panel compact-panel">
+                <h2>Classement regional</h2>
                 <ul class="bar-list">
             <li>
                 <div class="bar-row">
@@ -639,10 +658,74 @@
             </li>
             </ul>
             </article>
+            <article class="panel spotlight">
+                <h2>Les territoires qui pesent</h2>
+                <div class="vbar-chart">
+            <div class="vbar" title="Ile-de-France - 20 447 619 EUR">
+                <span>20 447 619 EUR</span>
+                <div style="height: 210.00px"></div>
+                <b>Ile-de-France</b>
+            </div>
+            
+            <div class="vbar" title="Provence-Alpes-Côte d&#x27;Azur - 5 350 749 EUR">
+                <span>5 350 749 EUR</span>
+                <div style="height: 54.95px"></div>
+                <b>Provence-Alpes-Côte d&#x27;Azur</b>
+            </div>
+            
+            <div class="vbar" title="Auvergne-Rhône-Alpes - 4 676 528 EUR">
+                <span>4 676 528 EUR</span>
+                <div style="height: 48.03px"></div>
+                <b>Auvergne-Rhône-Alpes</b>
+            </div>
+            
+            <div class="vbar" title="Alsace-Champagne-Ardenne-Lorraine - 4 341 123 EUR">
+                <span>4 341 123 EUR</span>
+                <div style="height: 44.58px"></div>
+                <b>Alsace-Champagne-Ardenne-Lorraine</b>
+            </div>
+            
+            <div class="vbar" title="Nord-Pas-de-Calais-Picardie - 3 482 447 EUR">
+                <span>3 482 447 EUR</span>
+                <div style="height: 35.77px"></div>
+                <b>Nord-Pas-de-Calais-Picardie</b>
+            </div>
+            
+            <div class="vbar" title="Languedoc-Roussillon-Midi-Pyrénées - 3 155 932 EUR">
+                <span>3 155 932 EUR</span>
+                <div style="height: 32.41px"></div>
+                <b>Languedoc-Roussillon-Midi-Pyrénées</b>
+            </div>
+            
+            <div class="vbar" title="Aquitaine-Limousin-Poitou-Charentes - 1 821 326 EUR">
+                <span>1 821 326 EUR</span>
+                <div style="height: 18.71px"></div>
+                <b>Aquitaine-Limousin-Poitou-Charentes</b>
+            </div>
+            
+            <div class="vbar" title="Normandie - 1 397 655 EUR">
+                <span>1 397 655 EUR</span>
+                <div style="height: 14.35px"></div>
+                <b>Normandie</b>
+            </div>
+            
+            <div class="vbar" title="Pays de la Loire - 1 112 779 EUR">
+                <span>1 112 779 EUR</span>
+                <div style="height: 11.43px"></div>
+                <b>Pays de la Loire</b>
+            </div>
+            
+            <div class="vbar" title="Bretagne - 1 006 487 EUR">
+                <span>1 006 487 EUR</span>
+                <div style="height: 10.34px"></div>
+                <b>Bretagne</b>
+            </div>
+            </div>
+            </article>
         </section>
-        <section class="page grid-2" id="actes">
+        <section class="page acts-page" id="actes">
             <article class="panel">
-                <h2>Les actes qui tirent les couts</h2>
+                <h2>Repartition des actes</h2>
                 
         <div class="donut-wrap">
             <div class="donut" style="background: conic-gradient(#16615b 0.00% 6.57%, #b45f2a 6.57% 46.46%, #4a7c9b 46.46% 48.79%, #85734d 48.79% 65.26%, #7b5b8f 65.26% 66.51%, #3f7d4c 66.51% 72.88%, #9a4e55 72.88% 84.58%)">
@@ -695,97 +778,32 @@
         </div>
     
             </article>
-            <article class="panel">
-                <h2>Depenses par categorie</h2>
-                <ul class="bar-list">
-            <li>
-                <div class="bar-row">
-                    <span>Dentaire</span>
-                    <b>9 488 195 EUR</b>
+            <article class="panel spotlight">
+                <h2>Les actes qui tirent les couts</h2>
+                <div class="rank-board">
+                    <div class="rank-item"><i>1</i><span>Dentaire</span><b>9 488 195 EUR</b></div><div class="rank-item"><i>2</i><span>Pharmacie</span><b>7 980 144 EUR</b></div><div class="rank-item"><i>3</i><span>Optique</span><b>6 224 906 EUR</b></div><div class="rank-item"><i>4</i><span>Consultation</span><b>6 011 914 EUR</b></div><div class="rank-item"><i>5</i><span>Hospitalisation</span><b>5 857 853 EUR</b></div><div class="rank-item"><i>6</i><span>Radiologie</span><b>3 406 709 EUR</b></div><div class="rank-item"><i>7</i><span>Autre</span><b>3 261 749 EUR</b></div><div class="rank-item"><i>8</i><span>Biologie</span><b>2 244 517 EUR</b></div>
                 </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 100.00%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Pharmacie</span>
-                    <b>7 980 144 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 84.11%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Optique</span>
-                    <b>6 224 906 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 65.61%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Consultation</span>
-                    <b>6 011 914 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 63.36%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Hospitalisation</span>
-                    <b>5 857 853 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 61.74%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Radiologie</span>
-                    <b>3 406 709 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 35.90%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Autre</span>
-                    <b>3 261 749 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 34.38%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Biologie</span>
-                    <b>2 244 517 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 23.66%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Appareillage médical</span>
-                    <b>1 573 951 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 16.59%"></div></div>
-            </li>
-            
-            <li>
-                <div class="bar-row">
-                    <span>Kinésithérapie</span>
-                    <b>1 463 514 EUR</b>
-                </div>
-                <div class="bar-track"><div class="bar-fill" style="width: 15.42%"></div></div>
-            </li>
-            </ul>
             </article>
         </section>
-        <section class="page grid-2" id="qualite">
-            <article class="panel">
+        <section class="page quality-page" id="qualite">
+            <article class="panel spotlight">
                 <h2>Les signaux faibles</h2>
-                <table><thead><tr><th>Motif</th><th>Rejets</th><th>Taux</th></tr></thead><tbody><tr><td>contrat introuvable</td><td>68102</td><td>6.50</td></tr><tr><td>meteo introuvable</td><td>3533</td><td>0.34</td></tr><tr><td>beneficiaire introuvable</td><td>158</td><td>0.02</td></tr><tr><td>age invalide</td><td>111</td><td>0.01</td></tr></tbody></table>
+                <div class="quality-band">
+                    <div class="quality-tile">
+                        <span>Motifs observes</span>
+                        <strong>4</strong>
+                    </div>
+                    <div class="quality-tile">
+                        <span>Premier motif</span>
+                        <strong>contrat introuvable</strong>
+                    </div>
+                </div>
             </article>
             <article class="panel">
+                <h2>Detail des rejets</h2>
+                <table><thead><tr><th>Motif</th><th>Rejets</th><th>Taux</th></tr></thead><tbody><tr><td>contrat introuvable</td><td>68102</td><td>6.50</td></tr><tr><td>meteo introuvable</td><td>3533</td><td>0.34</td></tr><tr><td>beneficiaire introuvable</td><td>158</td><td>0.02</td></tr><tr><td>age invalide</td><td>111</td><td>0.01</td></tr></tbody></table>
+            </article>
+            <article class="panel wide">
                 <h2>Qui consomme le plus ?</h2>
                 <table><thead><tr><th>Tranche</th><th>Sinistres</th><th>Frais reels</th></tr></thead><tbody><tr><td>Nourrisson</td><td>54616</td><td>1 549 383 EUR</td></tr><tr><td>Enfant</td><td>87793</td><td>3 247 810 EUR</td></tr><tr><td>Pré-adolescent</td><td>29689</td><td>2 087 337 EUR</td></tr><tr><td>Adolescent</td><td>32660</td><td>1 924 887 EUR</td></tr><tr><td>Jeune adulte</td><td>49775</td><td>2 451 998 EUR</td></tr><tr><td>Adulte</td><td>572464</td><td>29 176 599 EUR</td></tr><tr><td>Senior</td><td>149081</td><td>8 053 656 EUR</td></tr></tbody></table>
             </article>

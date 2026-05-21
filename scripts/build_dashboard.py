@@ -269,6 +269,25 @@ def render_dashboard(data: dict[str, Any]) -> str:
         .page.active {{
             display: grid;
         }}
+        .overview-page.active {{
+            grid-template-columns: 1fr;
+        }}
+        .tempo-page.active {{
+            grid-template-columns: 1.35fr .65fr;
+            align-items: start;
+        }}
+        .territory-page.active {{
+            grid-template-columns: .9fr 1.1fr;
+            align-items: start;
+        }}
+        .acts-page.active {{
+            grid-template-columns: 1fr 1fr;
+            align-items: start;
+        }}
+        .quality-page.active {{
+            grid-template-columns: .78fr 1.22fr;
+            align-items: start;
+        }}
         h2 {{
             margin: 0;
             font-size: 20px;
@@ -324,6 +343,68 @@ def render_dashboard(data: dict[str, Any]) -> str:
         }}
         .wide {{
             grid-column: 1 / -1;
+        }}
+        .spotlight {{
+            background: linear-gradient(135deg, #ffffff 0%, #eef5f1 100%);
+            border-color: #c7d8d2;
+        }}
+        .compact-panel {{
+            align-self: stretch;
+        }}
+        .rank-board {{
+            display: grid;
+            gap: 10px;
+        }}
+        .rank-item {{
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--line);
+        }}
+        .rank-item:last-child {{
+            border-bottom: 0;
+        }}
+        .rank-item i {{
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-style: normal;
+            font-weight: 750;
+            font-size: 12px;
+        }}
+        .rank-item span {{
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }}
+        .rank-item b {{
+            white-space: nowrap;
+        }}
+        .quality-band {{
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }}
+        .quality-tile {{
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 14px;
+            background: #fff8f2;
+        }}
+        .quality-tile span {{
+            color: var(--muted);
+            font-size: 12px;
+        }}
+        .quality-tile strong {{
+            display: block;
+            margin-top: 8px;
+            font-size: 22px;
         }}
         .year-chart {{
             display: flex;
@@ -502,7 +583,11 @@ def render_dashboard(data: dict[str, Any]) -> str:
             header, main {{ padding-left: 20px; padding-right: 20px; }}
             .header-line {{ align-items: start; flex-direction: column; }}
             .metrics {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
-            .grid-2 {{ grid-template-columns: 1fr; }}
+            .grid-2,
+            .tempo-page.active,
+            .territory-page.active,
+            .acts-page.active,
+            .quality-page.active {{ grid-template-columns: 1fr; }}
             .donut-wrap {{ grid-template-columns: 1fr; }}
         }}
         @media (max-width: 560px) {{
@@ -521,7 +606,7 @@ def render_dashboard(data: dict[str, Any]) -> str:
             <div class="period-pill">2009 - 2011</div>
         </div>
         <nav aria-label="Navigation du dashboard">
-            <button class="active" type="button" data-page-target="overview">Ce qui compte</button>
+            <button class="active" type="button" data-page-target="overview">Accueil</button>
             <button type="button" data-page-target="tempo">Le rythme des soins</button>
             <button type="button" data-page-target="territoires">Les territoires qui pesent</button>
             <button type="button" data-page-target="actes">Les actes qui tirent les couts</button>
@@ -529,54 +614,67 @@ def render_dashboard(data: dict[str, Any]) -> str:
         </nav>
     </header>
     <main>
-        <section class="page active" id="overview">
+        <section class="page overview-page active" id="overview">
             <div>
-                <h2>Ce qui compte vraiment</h2>
-                <p class="lede">Les indicateurs qui donnent le ton du portefeuille : volume, charge, remboursement et vitesse de traitement.</p>
+                <h2>Accueil</h2>
             </div>
             <div class="metrics">{''.join(metric_card(label, value) for label, value in cards)}</div>
-            <article class="panel wide">
-                <h3>La pression financiere en un regard</h3>
+            <article class="panel wide spotlight">
+                <h3>La pression financiere</h3>
                 {yearly_chart(data["annual"])}
             </article>
         </section>
-        <section class="page grid-2" id="tempo">
-            <article class="panel">
+        <section class="page tempo-page" id="tempo">
+            <article class="panel spotlight">
                 <h2>Le rythme des soins</h2>
-                <p class="lede">Les remboursements suivent-ils la meme trajectoire que les frais reels ?</p>
                 {yearly_chart(data["annual"])}
             </article>
-            <article class="panel">
+            <article class="panel compact-panel">
                 <h2>Contrats sous tension</h2>
                 {bar_list(data["contrats"], "categ_formule", "montant_rembourse_total")}
             </article>
         </section>
-        <section class="page grid-2" id="territoires">
-            <article class="panel">
+        <section class="page territory-page" id="territoires">
+            <article class="panel compact-panel">
+                <h2>Classement regional</h2>
+                {bar_list(data["regions"], "region", "frais_reel_total")}
+            </article>
+            <article class="panel spotlight">
                 <h2>Les territoires qui pesent</h2>
                 {vertical_bar_chart(data["regions"], "region", "frais_reel_total")}
             </article>
-            <article class="panel">
-                <h2>Lecture rapide par region</h2>
-                {bar_list(data["regions"], "region", "frais_reel_total")}
-            </article>
         </section>
-        <section class="page grid-2" id="actes">
+        <section class="page acts-page" id="actes">
             <article class="panel">
-                <h2>Les actes qui tirent les couts</h2>
+                <h2>Repartition des actes</h2>
                 {donut_chart(data["actes"], "categ_acte", "nb_sinistres")}
             </article>
-            <article class="panel">
-                <h2>Depenses par categorie</h2>
-                {bar_list(data["actes"], "categ_acte", "frais_reel_total")}
+            <article class="panel spotlight">
+                <h2>Les actes qui tirent les couts</h2>
+                <div class="rank-board">
+                    {''.join(f'<div class="rank-item"><i>{index}</i><span>{html.escape(str(row["categ_acte"]))}</span><b>{html.escape(fmt_money(row["frais_reel_total"]))}</b></div>' for index, row in enumerate(data["actes"][:8], 1))}
+                </div>
             </article>
         </section>
-        <section class="page grid-2" id="qualite">
-            <article class="panel">
+        <section class="page quality-page" id="qualite">
+            <article class="panel spotlight">
                 <h2>Les signaux faibles</h2>
-                {table(data["rejets"], [("motif_rejet", "Motif"), ("nb_rejets", "Rejets"), ("taux_rejet_pct", "Taux")])}
+                <div class="quality-band">
+                    <div class="quality-tile">
+                        <span>Motifs observes</span>
+                        <strong>{fmt_number(len(data["rejets"]))}</strong>
+                    </div>
+                    <div class="quality-tile">
+                        <span>Premier motif</span>
+                        <strong>{html.escape(str(data["rejets"][0]["motif_rejet"] if data["rejets"] else "N/A"))}</strong>
+                    </div>
+                </div>
             </article>
             <article class="panel">
+                <h2>Detail des rejets</h2>
+                {table(data["rejets"], [("motif_rejet", "Motif"), ("nb_rejets", "Rejets"), ("taux_rejet_pct", "Taux")])}
+            </article>
+            <article class="panel wide">
                 <h2>Qui consomme le plus ?</h2>
                 {table(data["ages"], [("gp_age", "Tranche"), ("nb_sinistres", "Sinistres"), ("frais_reel_total", "Frais reels")], {"frais_reel_total"})}
             </article>
