@@ -207,9 +207,6 @@ enriched AS (
         bd.b_id   AS dim_b_id,
         ad.cp     AS dim_cp
     FROM base b
-    LEFT JOIN anciennete_base an
-        ON  b.num_adhesion            = an.num_adhesion
-        AND b.num_beneficiaire_unique = an.num_beneficiaire_unique
     LEFT JOIN silver.silver_meteo m
         ON  b.code_dep   = m.code_departement
         AND b.date_soins = m.date_meteo
