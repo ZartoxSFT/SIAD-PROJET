@@ -24,7 +24,7 @@ def load_properties(path):
         key, separator, value = line.partition('=')
         if not separator:
             raise ValueError(f"Ligne invalide dans {path.name} : {line}")
-        properties[key.strip()] = value.strip()
+        properties[key.strip()] = value.strip().strip("\"'")
 
     return properties
 
@@ -48,30 +48,57 @@ engine = create_engine(database_url)
 with engine.begin() as connection:
     connection.execute(text("CREATE SCHEMA IF NOT EXISTS bronze"))
 
-# 2. Liste des fichiers CSV et leurs tables cibles dans le schema bronze
-fichiers_csv = {
-    'Beneficiaire.csv': 'beneficiaire',
-    'Adhesion_detail.csv': 'adhesion_detail',
-    'Prestations_sante.csv': 'prestations_sante',
-    'Dept_region.csv': 'dept_region',
-    'MeteoByDep.csv': 'meteo_by_dep'
+# 2. Liste des fichiers sources et leurs tables cibles dans le schema bronze.
+# Les tables sont prefixees pour que les couches suivantes identifient clairement
+# leur origine brute.
+sources = {
+    'Beneficiaire.csv': {
+        'table': 'bronze_beneficiaire',
+        'type': 'csv',
+    },
+    'Adhesion_detail.csv': {
+        'table': 'bronze_adhesion_detail',
+        'type': 'csv',
+    },
+    'Prestations_sante.csv': {
+        'table': 'bronze_prestations_sante',
+        'type': 'csv',
+    },
+    'Dept_region.csv': {
+        'table': 'bronze_dept_region',
+        'type': 'csv',
+    },
+    'MeteoByDep.csv': {
+        'table': 'bronze_meteo_by_dep',
+        'type': 'csv',
+    },
+    'Classification_CCN_IDCC218.xlsx': {
+        'table': 'bronze_classification_ccn_idcc218',
+        'type': 'xlsx',
+    },
 }
 
 # 3. Boucle d'ingestion (Mode Full Refresh)
-for fichier, nom_table in fichiers_csv.items():
+for fichier, source in sources.items():
+    nom_table = source['table']
     print(f"Extraction de {fichier}...")
 
-    chemin_csv = DATA_DIR / fichier
-    if not chemin_csv.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {chemin_csv}")
+    chemin_source = DATA_DIR / fichier
+    if not chemin_source.exists():
+        raise FileNotFoundError(f"Fichier introuvable : {chemin_source}")
 
     print(f"Chargement vers le schema bronze dans la table {nom_table}...")
 
     lignes_chargees = 0
     mode_ecriture = 'replace'
 
+    if source['type'] == 'csv':
+        dataframes = pd.read_csv(chemin_source, sep=';', dtype=str, chunksize=CHUNK_SIZE)
+    else:
+        dataframes = [pd.read_excel(chemin_source, dtype=str)]
+
     # Lecture par lots pour eviter de charger les gros CSV entierement en memoire.
-    for df in pd.read_csv(chemin_csv, sep=';', dtype=str, chunksize=CHUNK_SIZE):
+    for df in dataframes:
         df.to_sql(
             name=nom_table,
             con=engine,

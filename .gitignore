@@ -1,1 +1,5 @@
 db.properties
+__pycache__/
+*.pyc
+logs/
+target/
