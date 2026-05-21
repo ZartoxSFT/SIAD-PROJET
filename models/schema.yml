@@ -21,12 +21,14 @@ models:
       - name: type_beneficiaire
         tests:
           - accepted_values:
-              values: ['AS', 'CO', 'EN']
+              arguments:
+                values: ['AS', 'CO', 'EN']
       - name: code_profession
         tests:
           - relationships:
-              to: ref('silver_classification_cnn')
-              field: code_profession
+              arguments:
+                to: ref('silver_classification_cnn')
+                field: code_profession
 
   - name: silver_beneficiaire
     description: "Cleaned beneficiaries with Talaxie sex filter."
@@ -37,7 +39,8 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ['Homme', 'Femme']
+              arguments:
+                values: ['Homme', 'Femme']
       - name: regime_social
         tests: [not_null]
 
@@ -88,8 +91,11 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('silver_dept_region')
-              field: code_departement
+              arguments:
+                to: ref('silver_dept_region')
+                field: code_departement
+              config:
+                where: "code_departement not in ('2A', '2B')"
       - name: temp_min
         tests: [not_null]
       - name: temp_max

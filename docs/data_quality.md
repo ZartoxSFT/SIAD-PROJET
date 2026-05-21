@@ -1,254 +1,155 @@
-# Data Quality — Couche Silver
+# Data Quality - Couche Silver
 
 ## Objectif
 
-Transformer les données brutes de la couche Bronze en données propres, typées et validées, prêtes à être consommées par la couche Gold pour la construction du schéma en étoile et le calcul des KPI.
+La couche Silver transforme les tables brutes du schema `bronze` en tables
+propres, typees et directement consommables par la couche Gold.
 
-Les tables Bronze ne sont **jamais modifiées** : la couche Silver se contente de les lire et produit de nouvelles tables dans le schéma `silver`.
+Les tables Bronze restent en lecture seule. Les traitements Silver sont
+portes par dbt et produisent :
 
----
+- des tables valides prefixees `silver_`
+- des tables de rejet prefixees `rejets_`
 
-## Architecture
+## Sources Bronze
 
-```
-bronze.beneficiaire       ──►  silver.silver_beneficiaire
-                               silver.rejets_beneficiaire
+| Table Bronze | Source fichier |
+| --- | --- |
+| `bronze.bronze_adhesion_detail` | `data/Adhesion_detail.csv` |
+| `bronze.bronze_beneficiaire` | `data/Beneficiaire.csv` |
+| `bronze.bronze_classification_ccn_idcc218` | `data/Classification_CCN_IDCC218.xlsx` |
+| `bronze.bronze_dept_region` | `data/Dept_region.csv` |
+| `bronze.bronze_meteo_by_dep` | `data/MeteoByDep.csv` |
+| `bronze.bronze_prestations_sante` | `data/Prestations_sante.csv` |
 
-bronze.adhesion_detail    ──►  silver.silver_adhesion
-                               silver.rejets_adhesion
+## Tables Produites
 
-bronze.prestations_sante  ──►  silver.silver_prestations
-                               silver.rejets_prestations
+| Table Silver | Role |
+| --- | --- |
+| `silver.silver_adhesion` | Details adhesion nettoyes |
+| `silver.silver_beneficiaire` | Beneficiaires nettoyes |
+| `silver.silver_classification_cnn` | Classification professionnelle CCN |
+| `silver.silver_dept_region` | Referentiel departement / region |
+| `silver.silver_meteo` | Meteo journaliere par departement |
+| `silver.silver_prestations` | Prestations sante valides |
+| `silver.rejets_adhesion` | Lignes adhesion non conformes |
+| `silver.rejets_beneficiaire` | Lignes beneficiaire non conformes |
+| `silver.rejets_classification_cnn` | Lignes classification non conformes |
+| `silver.rejets_meteo` | Lignes meteo non conformes |
+| `silver.rejets_prestations` | Prestations rejetees |
 
-bronze.dept_region        ──►  silver.silver_dept_region
-
-bronze.meteo_by_dep       ──►  silver.silver_meteo
-```
-
----
-
-## Tables produites
-
-| Table Silver                  | Source Bronze               | Lignes valides | Rejet |
-|-------------------------------|-----------------------------|:--------------:|:-----:|
-| `silver.silver_beneficiaire`  | `bronze.beneficiaire`       | oui            | oui   |
-| `silver.silver_adhesion`      | `bronze.adhesion_detail`    | oui            | oui   |
-| `silver.silver_prestations`   | `bronze.prestations_sante`  | oui            | oui   |
-| `silver.silver_dept_region`   | `bronze.dept_region`        | oui            | non   |
-| `silver.silver_meteo`         | `bronze.meteo_by_dep`       | oui            | non   |
-| `silver.rejets_beneficiaire`  | `bronze.beneficiaire`       | —              | —     |
-| `silver.rejets_adhesion`      | `bronze.adhesion_detail`    | —              | —     |
-| `silver.rejets_prestations`   | `bronze.prestations_sante`  | —              | —     |
-
----
-
-## Règles de nettoyage par table
-
-### silver_beneficiaire
-
-| Colonne            | Type cible  | Traitement                                                              |
-|--------------------|-------------|-------------------------------------------------------------------------|
-| `num_beneficiaire` | INTEGER     | `CAST AS INTEGER` — rejet si NULL                                       |
-| `sexe`             | TEXT        | `TRIM + UPPER` + normalisation : M/H/HOMME → `Homme`, F/FEMME → `Femme` — rejet si hors liste |
-| `regime_social`    | TEXT        | `TRIM + UPPER` — rejet si NULL ou hors liste (`G`, `A`, `L`)           |
-
-**Anomalies détectées dans les données sources :**
-- `SEXE = 'M '` (espace parasite) → corrigé par `TRIM` → `Homme`
-- `SEXE = 'f'` (minuscule) → corrigé par `UPPER` → `Femme`
-- `REGIME_SOCIAL = 'D'` → code inconnu → rejeté
-
-**Déduplication :** `DISTINCT ON (num_beneficiaire)` — une seule ligne par bénéficiaire.
-
----
+## Regles Principales
 
 ### silver_adhesion
 
-| Colonne                        | Type cible    | Traitement                                                          |
-|-------------------------------|---------------|---------------------------------------------------------------------|
-| `num_adhesion`                | INTEGER       | `CAST AS INTEGER` — rejet si NULL                                   |
-| `num_beneficiaire_unique`     | INTEGER       | `CAST AS INTEGER` — rejet si NULL                                   |
-| `num_beneficiaire`            | INTEGER       | `CAST AS INTEGER` — rejet si NULL                                   |
-| `date_naissance_assure`       | DATE          | `TO_DATE('DD/MM/YYYY')` — rejet si NULL ou date future              |
-| `date_naissance_beneficiaire` | DATE          | `TO_DATE('DD/MM/YYYY')` — rejet si NULL ou date future              |
-| `age_beneficiaire`            | INTEGER       | Calculé : `exercice_paiement − YEAR(date_naissance)` — rejet si < 0 |
-| `primes_acquises`             | NUMERIC(12,2) | `CAST AS NUMERIC` — rejet si négatif                                |
-| `prime_garantie`              | BOOLEAN       | `OUI` → `TRUE`, `NON` → `FALSE` — rejet si autre valeur            |
-| `type_beneficiaire`           | TEXT          | Valeurs acceptées : `AS` (assuré), `EN` (enfant), `CO` (conjoint)   |
-| Autres codes et libellés      | TEXT          | `TRIM` systématique                                                 |
+- normalisation de `NUM_ADHESION_NORMALISE`
+- conservation de `NUM_BENEFICIAIRE_UNIQUE`
+- nettoyage du code postal sur 5 caracteres
+- typage de `EXERCICE_PAIEMENT`
+- standardisation des dates de naissance
+- conservation des informations contrat : formule, type beneficiaire, profession,
+  produit et garantie
 
-**Déduplication :** `DISTINCT ON (num_adhesion, num_beneficiaire, exercice_paiement)`.
+### silver_beneficiaire
 
----
+- nettoyage de l'identifiant beneficiaire
+- normalisation du sexe en `Homme` / `Femme`
+- application du filtre Talaxie :
 
-### silver_prestations
+```text
+SEXE != null and trim(SEXE) in ('M', 'F')
+```
 
-| Colonne                  | Type cible    | Traitement                                                                   |
-|--------------------------|---------------|------------------------------------------------------------------------------|
-| `num_sinistre`           | BIGINT        | `CAST AS BIGINT` — rejet si NULL                                             |
-| `num_adhesion`           | INTEGER       | `CAST AS INTEGER` — rejet si NULL                                            |
-| `num_beneficiaire`       | INTEGER       | `CAST AS INTEGER` — rejet si NULL                                            |
-| `num_beneficiaire_sinistre` | INTEGER    | `CAST AS INTEGER` — rejet si NULL                                            |
-| `date_debut_soins`       | DATE          | `MAKE_DATE(annee, mois, jour)` avec garde-fou plage — rejet si NULL ou future |
-| `date_paiement`          | DATE          | `MAKE_DATE(annee, mois, jour)` — rejet si NULL, future ou < `date_debut_soins` |
-| `frais_reel_assure`      | NUMERIC(12,2) | `CAST AS NUMERIC` — rejet si négatif                                         |
-| `montant_secu`           | NUMERIC(12,2) | `CAST AS NUMERIC` — rejet si négatif                                         |
-| `montant_rembourse`      | NUMERIC(12,2) | `CAST AS NUMERIC` — rejet si négatif                                         |
-| `libelle_bareme`         | TEXT          | `TRIM` des espaces parasites en fin de chaîne                                |
-
-**Déduplication :** `SELECT DISTINCT` sur l'ensemble des colonnes.
-
----
+- nettoyage du regime social
+- exclusion des lignes sans identifiant beneficiaire
 
 ### silver_dept_region
 
-| Colonne            | Type cible | Traitement                                  |
-|--------------------|------------|---------------------------------------------|
-| `code_departement` | TEXT       | `TRIM` — rejet si NULL                      |
-| `nom_departement`  | TEXT       | `TRIM`                                      |
-| `code_region`      | INTEGER    | `CAST AS INTEGER` — rejet si NULL           |
-| `nom_region`       | TEXT       | `TRIM`                                      |
+- conservation du code departement source, y compris les codes DOM/TOM sur
+  trois caracteres comme `971`, `972`, `974`, `987`, `988`
+- harmonisation des libelles departement et region
+- suppression des doublons sur `code_departement`
 
-**Déduplication :** `DISTINCT ON (code_departement)`.
+### silver_prestations
 
----
+- nettoyage des identifiants sinistre, adhesion et beneficiaire
+- construction de `date_soins`
+- construction de `date_remboursement`
+- typage des montants
+- application du filtre Talaxie :
+
+```text
+FRAIS_REEL_ASSURE != null
+and MONTANT_SECU != null
+and MONTANT_REMBOURSE != null
+and FRAIS_REEL_ASSURE >= 0
+and MONTANT_SECU >= 0
+and MONTANT_REMBOURSE >= 0
+```
 
 ### silver_meteo
 
-| Colonne            | Type cible    | Traitement                                         |
-|--------------------|---------------|----------------------------------------------------|
-| `date_meteo`       | DATE          | `CAST AS DATE` — rejet si NULL ou date future      |
-| `code_departement` | TEXT          | `TRIM` — rejet si NULL                             |
-| `temp_min`         | NUMERIC(6,2)  | `CAST AS NUMERIC` — rejet si `temp_min > temp_max` |
-| `temp_max`         | NUMERIC(6,2)  | `CAST AS NUMERIC`                                  |
-| `vent_max`         | NUMERIC(8,2)  | `CAST AS NUMERIC` — rejet si négatif               |
-| `precipitation`    | NUMERIC(8,4)  | `CAST AS NUMERIC` — rejet si négatif               |
+- standardisation de la date meteo
+- conservation du format `dd-MM-yyyy`
+- nettoyage du code departement
+- typage de `tempmin` et `tempmax`
+- calcul de `temperature = (temp_min + temp_max) / 2`
+- conservation de `2A` et `2B` pour la Corse, meme si le referentiel
+  `silver_dept_region` regroupe la Corse sous le code `20`
 
-**Déduplication :** `DISTINCT ON (date_meteo, code_departement)`.
+### silver_classification_cnn
 
----
+- import du fichier `Classification_CCN_IDCC218.xlsx`
+- nettoyage du code profession
+- conservation des libelles originaux de categorie, famille metier et intitule
+- suppression des doublons
+- preparation de la jointure avec `CODE_PROFESSION`
 
-## Structure des tables de rejets
+## Resultats Obtenus
 
-Chaque table de rejet (`rejets_beneficiaire`, `rejets_adhesion`, `rejets_prestations`) contient :
+Sur la base locale `projetsiad`, les volumes observes sont :
 
-| Colonne        | Type      | Description                                    |
-|----------------|-----------|------------------------------------------------|
-| `ligne_source` | TEXT      | Numéro de ligne dans la table Bronze source    |
-| `raison_rejet` | TEXT      | Description explicite de l'anomalie détectée   |
-| `date_rejet`   | TIMESTAMP | Horodatage du passage en Silver                |
+| Table | Lignes |
+| --- | ---: |
+| `silver.silver_adhesion` | 83 232 |
+| `silver.silver_beneficiaire` | 48 903 |
+| `silver.silver_classification_cnn` | 41 |
+| `silver.silver_dept_region` | 103 |
+| `silver.silver_meteo` | 144 000 |
+| `silver.silver_prestations` | 1 047 982 |
+| `silver.rejets_adhesion` | 0 |
+| `silver.rejets_beneficiaire` | 0 |
+| `silver.rejets_classification_cnn` | 0 |
+| `silver.rejets_meteo` | 0 |
+| `silver.rejets_prestations` | 593 |
 
----
+## Tests dbt
 
-## Tests dbt (models/schema.yml)
+Les tests sont declares dans `models/schema.yml` :
 
-| Type de test      | Colonnes concernées                                                                        |
-|-------------------|--------------------------------------------------------------------------------------------|
-| `not_null`        | Toutes les clés, dates importantes et montants de toutes les tables Silver                 |
-| `unique`          | `silver_beneficiaire.num_beneficiaire` · `silver_dept_region.code_departement`             |
-| `accepted_values` | `sexe` → Homme/Femme · `regime_social` → G/A/L · `type_beneficiaire` → AS/EN/CO           |
-| `relationships`   | `silver_adhesion.num_beneficiaire` → `silver_beneficiaire.num_beneficiaire`               |
-|                   | `silver_prestations.num_adhesion` → `silver_adhesion.num_adhesion`                        |
-|                   | `silver_prestations.num_beneficiaire_sinistre` → `silver_adhesion.num_beneficiaire_unique` |
-|                   | `silver_meteo.code_departement` → `silver_dept_region.code_departement`                   |
+- `not_null` sur les identifiants, dates et montants critiques
+- `unique` sur les dimensions de reference
+- `accepted_values` sur les valeurs fermees comme le sexe et le type beneficiaire
+- `relationships` pour verifier les jointures importantes
 
----
+Exception documentee : le test de relation entre `silver_meteo` et
+`silver_dept_region` ignore `2A` et `2B`, car la source meteo detaille la Corse
+alors que le referentiel departement la regroupe sous `20`.
 
-## Fichiers du projet
+## Execution
 
-```
-SIAD-PROJET-silver/
-├── dbt_project.yml
-├── profiles.yml
-├── macros/
-│   └── generate_schema_name.sql     ← force le schéma à être exactement "silver"
-├── models/
-│   ├── sources.yml                  ← déclaration des tables Bronze (lecture seule)
-│   ├── schema.yml                   ← tests dbt (not_null, unique, accepted_values, relationships)
-│   └── silver/
-│       ├── silver_beneficiaire.sql
-│       ├── rejets_beneficiaire.sql
-│       ├── silver_adhesion.sql
-│       ├── rejets_adhesion.sql
-│       ├── silver_prestations.sql
-│       ├── rejets_prestations.sql
-│       ├── silver_dept_region.sql
-│       └── silver_meteo.sql
-├── scripts/
-│   └── run_silver.py                ← exécution directe via psycopg2 (sans dbt CLI)
-└── docs/
-    └── data_quality.md              ← ce fichier
+Le script recommande lit `db.properties`, injecte les variables necessaires a
+dbt, verifie la connexion PostgreSQL, puis lance :
+
+```powershell
+python scripts\run_silver.py
 ```
 
----
+Le script execute :
 
-## Exécution
-
-### Option A — Script Python (recommandé pour tester rapidement)
-
-```bash
-pip install psycopg2-binary
-python scripts/run_silver.py
+```powershell
+dbt run --profiles-dir .
+dbt test --profiles-dir .
 ```
 
-Le script crée le schéma `silver`, exécute les 8 tables dans le bon ordre et affiche le nombre de lignes produit par chaque table.
-
-### Option B — dbt CLI
-
-```bash
-# Tester la connexion
-dbt debug
-
-# Créer toutes les tables Silver
-dbt run --select silver.*
-
-# Lancer les tests de qualité
-dbt test --select silver.*
-
-# Générer la documentation HTML
-dbt docs generate && dbt docs serve
-```
-
----
-
-## Requêtes de contrôle après exécution
-
-```sql
--- Bilan global valides / rejetés
-SELECT 'beneficiaire' AS table_source,
-       (SELECT COUNT(*) FROM silver.silver_beneficiaire) AS valides,
-       (SELECT COUNT(*) FROM silver.rejets_beneficiaire) AS rejetes
-UNION ALL
-SELECT 'adhesion',
-       (SELECT COUNT(*) FROM silver.silver_adhesion),
-       (SELECT COUNT(*) FROM silver.rejets_adhesion)
-UNION ALL
-SELECT 'prestations',
-       (SELECT COUNT(*) FROM silver.silver_prestations),
-       (SELECT COUNT(*) FROM silver.rejets_prestations);
-
--- Détail des raisons de rejet
-SELECT raison_rejet, COUNT(*) AS nb
-FROM silver.rejets_beneficiaire GROUP BY raison_rejet ORDER BY nb DESC;
-
-SELECT raison_rejet, COUNT(*) AS nb
-FROM silver.rejets_adhesion GROUP BY raison_rejet ORDER BY nb DESC;
-
-SELECT raison_rejet, COUNT(*) AS nb
-FROM silver.rejets_prestations GROUP BY raison_rejet ORDER BY nb DESC;
-```
-
----
-
-## Garanties pour la couche Gold
-
-Les tables Silver garantissent :
-
-- Tous les types sont corrects (`INTEGER`, `DATE`, `NUMERIC`, `BOOLEAN`)
-- Aucune valeur NULL sur les colonnes clés et dates importantes
-- Aucun montant négatif
-- Aucune date future ni incohérente (paiement >= début soins)
-- `sexe` et `type_beneficiaire` dans une liste fermée
-- Doublons éliminés
-- Références intactes entre les tables (FK vérifiées par dbt)
-
-La couche Gold peut construire le schéma en étoile et calculer les KPI directement **sans aucun nettoyage supplémentaire**.
+Il faut que la couche Bronze existe avant de lancer Silver.
