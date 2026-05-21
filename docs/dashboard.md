@@ -110,3 +110,17 @@ Analyses :
 
 Cette page sert a expliquer les ecarts entre la source silver et la table de
 faits gold. Elle est importante pour justifier les controles de qualite.
+
+## Dashboard HTML livre
+
+Un dashboard HTML autonome peut etre genere avec :
+
+```powershell
+python scripts\build_dashboard.py
+```
+
+Le script lit `db.properties`, interroge les vues `gold.kpi_*`, puis cree :
+
+- `dashboard/gold_dashboard.html`
+
+Ce fichier peut etre ouvert directement dans un navigateur.

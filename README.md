@@ -59,3 +59,15 @@ Documentation :
 
 - `docs/gold_model.md`
 - `docs/dashboard.md`
+
+## Generer le dashboard HTML
+
+Le dashboard utilise les vues `gold.kpi_*` et produit un fichier HTML local.
+
+```powershell
+python scripts\build_dashboard.py
+```
+
+Le fichier est genere dans :
+
+- `dashboard/gold_dashboard.html`
