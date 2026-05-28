@@ -118,6 +118,13 @@ dbt run --profiles-dir .
 dbt test --profiles-dir .
 ```
 
+Options utiles :
+
+```powershell
+python scripts\run_silver.py --run-only   # construire Silver sans lancer les tests
+python scripts\run_silver.py --test-only  # tester Silver sans recreer les tables
+```
+
 ### 3. Construire la couche Gold
 
 ```powershell
@@ -198,3 +205,10 @@ Le projet est disponible sur GitHub :
 Le rendu ZIP contient les elements de la branche `main`. Le depot Git permet
 egalement de consulter les branches individuellement afin de suivre le travail
 realise sur les differentes couches du projet.
+
+Branches principales :
+
+- `main` : version finale du projet.
+- `bronze` : travaux lies a l'ingestion brute.
+- `silver` : travaux lies au nettoyage, aux transformations dbt et aux tests.
+- `gold` : travaux lies au modele analytique, aux KPI et au dashboard.
