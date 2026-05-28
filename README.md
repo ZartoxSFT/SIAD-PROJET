@@ -188,3 +188,13 @@ Les volumes Gold ont ete controles avec la base de reference `BI_SIAD`.
 - `docs/data_quality.md` : regles et tests de qualite Silver.
 - `docs/gold_model.md` : modele analytique Gold.
 - `docs/dashboard.md` : structure du dashboard et KPI.
+
+## Depot Git
+
+Le projet est disponible sur GitHub :
+
+- https://github.com/ZartoxSFT/SIAD-PROJET.git
+
+Le rendu ZIP contient les elements de la branche `main`. Le depot Git permet
+egalement de consulter les branches individuellement afin de suivre le travail
+realise sur les differentes couches du projet.
