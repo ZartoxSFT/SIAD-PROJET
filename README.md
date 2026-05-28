@@ -32,6 +32,19 @@ SIAD-PROJET/
 `-- docs/                         # documentation projet
 ```
 
+## Pre-requis
+
+Avant de lancer le projet, les elements suivants doivent etre disponibles :
+
+- Python 3 avec `pip`.
+- PostgreSQL installe et accessible.
+- Un gestionnaire de base de donnees, par exemple pgAdmin ou DBeaver.
+- La base de donnees `projetsiad` creee dans le gestionnaire de base.
+- Les fichiers sources places dans le dossier `data/`.
+
+Les schemas `bronze`, `silver` et `gold` sont ensuite crees ou alimentes par les
+scripts du projet.
+
 ## Configuration
 
 Creer un fichier local `db.properties` a partir de `db_exemple.properties` :
@@ -45,6 +58,29 @@ database = "projetsiad"
 ```
 
 Le fichier `db.properties` est ignore par Git.
+
+## Repartition des Roles
+
+Le projet a ete realise par :
+
+- MESSAOUDI Amin
+- BEN MOHA Abderrahim
+- BENNANI Ilyass
+- BONTEMPS Flavien
+- EL BOUAZZAOUI Ali
+- NADIR Ayoub
+
+La repartition du travail a ete la suivante :
+
+| Role | Responsabilites principales |
+| --- | --- |
+| MESSAOUDI Amin et BEN MOHA Abderrahim | Mise en place de la base PostgreSQL, installation de Radmin VPN sur chaque poste, connexion a une session commune et configuration des profils de connexion a la base de donnees. |
+| MESSAOUDI Amin et BEN MOHA Abderrahim | Realisation de la couche Bronze : preparation de l'ingestion, chargement des fichiers sources dans PostgreSQL et verification des tables brutes. |
+| BENNANI Ilyass et BONTEMPS Flavien | Realisation de la couche Silver : nettoyage, typage, standardisation des donnees et controles de qualite avec dbt. |
+| EL BOUAZZAOUI Ali et NADIR Ayoub | Realisation de la couche Gold : construction du modele analytique, dimensions, table de faits, KPI et dashboard final. |
+
+Chaque binome a egalement participe aux tests de bout en bout afin de verifier
+la coherence entre les couches Bronze, Silver, Gold et le dashboard.
 
 ## Installation
 
