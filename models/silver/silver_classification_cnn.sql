@@ -3,16 +3,16 @@
 with cleaned as (
     select
         case
-            when nullif(trim(code), '') is not null
-            then upper(trim(code))
+            when nullif(trim("Code"), '') is not null
+            then upper(trim("Code"))
         end as code_profession,
         case
-            when nullif(trim(niveau), '') is not null and trim(niveau) ~ '^\d+$'
-            then trim(niveau)::integer
+            when nullif(trim("Niveau"), '') is not null and trim("Niveau") ~ '^\d+$'
+            then trim("Niveau")::integer
         end as niveau,
-        nullif(trim(categorie), '') as categorie,
-        nullif(trim(famille_metier), '') as famille_metier,
-        nullif(trim(intitule), '') as intitule
+        nullif(trim("Catégorie"), '') as categorie,
+        nullif(trim("Famille_métier"), '') as famille_metier,
+        nullif(trim("Intitulé"), '') as intitule
     from {{ source('bronze', 'bronze_classification_ccn_idcc218') }}
 ),
 
