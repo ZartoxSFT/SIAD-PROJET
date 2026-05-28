@@ -5,6 +5,7 @@ import sys
 import os
 import shutil
 import importlib.util
+import argparse
 from pathlib import Path
 
 import psycopg2
@@ -12,6 +13,23 @@ import psycopg2
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DB_PROPERTIES = PROJECT_ROOT / "db.properties"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Build and test the dbt silver layer."
+    )
+    parser.add_argument(
+        "--run-only",
+        action="store_true",
+        help="Run only dbt run, without dbt test.",
+    )
+    parser.add_argument(
+        "--test-only",
+        action="store_true",
+        help="Run only dbt test, without rebuilding the silver tables.",
+    )
+    return parser.parse_args()
 
 
 def read_db_properties() -> dict[str, str]:
@@ -97,7 +115,7 @@ def resolve_dbt_command() -> list[str] | None:
 
 
 def run_command(command: list[str], env: dict[str, str]) -> int:
-    print(f"$ {' '.join(command)}")
+    print(f"$ {' '.join(command)}", flush=True)
     try:
         completed = subprocess.run(command, cwd=PROJECT_ROOT, env=env)
     except FileNotFoundError:
@@ -108,6 +126,11 @@ def run_command(command: list[str], env: dict[str, str]) -> int:
 
 
 def main() -> int:
+    args = parse_args()
+    if args.run_only and args.test_only:
+        print("--run-only and --test-only cannot be used together.", file=sys.stderr)
+        return 2
+
     config = read_db_properties()
     if not validate_database_connection(config):
         return 1
@@ -123,15 +146,19 @@ def main() -> int:
         print("Example: python -m pip install dbt-postgres", file=sys.stderr)
         return 127
 
-    commands = [
-        [*dbt, "run", "--profiles-dir", "."],
-        [*dbt, "test", "--profiles-dir", "."],
-    ]
+    commands: list[tuple[str, list[str]]] = []
+    if not args.test_only:
+        commands.append(("Construction de la couche Silver", [*dbt, "run", "--profiles-dir", "."]))
+    if not args.run_only:
+        commands.append(("Tests de qualite Silver", [*dbt, "test", "--profiles-dir", "."]))
 
-    for command in commands:
+    for label, command in commands:
+        print(f"\n=== {label} ===", flush=True)
         status = run_command(command, env)
         if status != 0:
             return status
+
+    print("\nCouche Silver terminee avec succes.", flush=True)
 
     return 0
 
